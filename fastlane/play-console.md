@@ -1,10 +1,11 @@
 # Play Console guide
 
-Everything the Play Console asks for that fastlane metadata (`metadata/android/*/`) cannot hold. Upload is manual.
+Everything the Play Console asks for that fastlane metadata (`metadata/android/*/`) cannot hold. The AAB and the store listing are pushed with gplay (`mise run play-upload`, `mise run play-metadata`); the rest is console-only.
 
 ## 1. Before the first upload
 
 - [ ] Back up `release.jks` and the keystore password from `keystore.properties` somewhere outside the repo. This is the upload key; losing it means a key-reset request to Google.
+- [ ] Give gplay credentials: `gplay auth login --service-account <key.json>` (a Play Console service account with release and store-listing permissions) or `GPLAY_SERVICE_ACCOUNT=<path or JSON>`. Never commit the key.
 - [ ] Review the pairs in `tools/mutashabihat_supplement.txt`.
 - [ ] Push the repo to `github.com/suft/hafiz`: `git remote add origin git@github.com:suft/hafiz.git && git push -u origin main`.
 - [ ] Enable Pages: Settings → Pages → Deploy from a branch → `main` / `/docs`.
@@ -27,6 +28,8 @@ Use Play App Signing with a Google-generated app-signing key. `release.jks` (ali
 ## 4. Store listing
 
 Grow → Store presence → Main store listing.
+
+`mise run play-metadata` validates `metadata/android/` and shows the diff against Play (a preview); `mise run play-metadata --confirm` publishes the listing text and images for every locale on disk. It never deletes anything already on Play. The category and contact details are still set in the console.
 
 - Paste `en-US/*` into the default listing. Add the translations from `ar/*`, `de-DE/*`, `es-ES/*`, `fr-FR/*`, `it-IT/*` and `pt-BR/*`. Only `en-US` and `ar` have graphics and screenshots; Play shows the default (en-US) ones for the other translations.
 - Category: Game → **Educational**.
@@ -60,7 +63,7 @@ Policy → App content.
 
 ## 6. Testing and release
 
-- Run `mise run check && mise run bundle`. Upload `dist/Hafiz-release.aab` to **Internal testing** first and install it from the tester link.
+- Run `mise run check && mise run play-upload` to upload `dist/Hafiz-release.aab` to **Internal testing** first (`mise run play-upload --dry-run` checks it without publishing), and install it from the tester link. Pass `alpha`, `beta`, `production` or a closed-track name as the track to use another one.
 - Personal developer accounts must run a **Closed testing** track with at least 12 opted-in testers for 14 continuous days before applying for production. Follow whatever Play Console's Dashboard shows.
 - Then go to **Production**. Countries: all. Release notes come from `changelogs/<versionCode>.txt`.
 
@@ -68,5 +71,5 @@ Policy → App content.
 
 - Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`.
 - Add `changelogs/<versionCode>.txt` in every locale.
-- Run `mise run check && mise run bundle`, then upload. Play rejects a reused `versionCode`.
-- Tag and push `v<versionName>` (`git tag v1.1 && git push origin v1.1`): the release workflow attaches the signed APK and AAB to a GitHub Release. Upload the AAB to Play by hand.
+- Run `mise run check && mise run play-upload` (`mise run play-upload production` for production; it creates a draft you release in the console). Play rejects a reused `versionCode`.
+- Tag and push `v<versionName>` (`git tag v1.1 && git push origin v1.1`): the release workflow attaches the signed APK and AAB to a GitHub Release.

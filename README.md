@@ -62,7 +62,7 @@ You only need [mise](https://mise.jdx.dev/getting-started.html) and `curl`/`unzi
 ```bash
 cd hafiz
 mise trust          # allow this project's mise.toml
-mise install        # Temurin JDK 21
+mise install        # Temurin JDK 21 and gplay (Google Play CLI)
 mise run setup      # Android cmdline-tools + platform 37 + build-tools (first run only)
 mise run build      # -> dist/Hafiz-debug.apk
 ```
@@ -77,6 +77,8 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `build` (`b`) | Debug APK → `dist/Hafiz-debug.apk` |
 | `release` | Minified release APK → `dist/Hafiz-release.apk` |
 | `bundle` | Release `.aab` for Google Play |
+| `play-upload [track]` | Build the release `.aab` and upload it to a Play track (default `internal`) with `changelogs/<versionCode>.txt` as release notes; `--dry-run` checks it without publishing (needs [gplay](https://gplay.sh) credentials) |
+| `play-metadata` | Validate the store listing and graphics in `fastlane/metadata/android` and diff them against Play; `--confirm` publishes them (needs gplay credentials) |
 | `store-graphics` | Play Store icon and feature graphic → `fastlane/metadata/android/{en-US,ar}/images/` (ImageMagick 7) |
 | `screenshots` | Play/README screenshots (6 Arabic, 6 English, 1080×1920: menu, two questions, statistics, load screen, credits) on a headless emulator → `fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/` (python3, KVM; first run downloads the emulator) |
 | `keystore` | Create `release.jks` + `keystore.properties` for release signing |
@@ -100,7 +102,7 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 ## Project layout
 
 ```
-mise.toml                        tools (JDK), env (ANDROID_HOME), tasks
+mise.toml                        tools (JDK, gplay), env (ANDROID_HOME), tasks
 gradle/libs.versions.toml        all dependency versions
 app/src/main/
   assets/quran_simple.xml        Tanzil Quran text (verbatim, keep the licence header)
@@ -121,6 +123,7 @@ tools/check_reciters.py          checks every reciter's files on everyayah.com (
 tools/mushaf_layout.py           regenerates assets/mushaf_layout_v1.txt and mushaf_layout_v2.txt from the quran.com API (python3)
 tools/icons.py                   regenerates res/drawable/ph_*.xml and hi_*.xml from the pinned Iconify packages (python3)
 tools/screenshots.py             captures the Play/README screenshots on an emulator (mise run screenshots)
+.gplay/config.json               pins the Play package (suft.android.hafiz) for gplay
 docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
 app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest)

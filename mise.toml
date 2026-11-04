@@ -1,6 +1,6 @@
 # mise configuration for Hafiz
 #
-#   mise install          # installs the JDK pinned below
+#   mise install          # installs the JDK and gplay pinned below
 #   mise run setup        # downloads the Android SDK packages the build needs
 #   mise run build        # builds a debug APK  -> dist/
 #   mise run release      # builds a release APK -> dist/
@@ -8,11 +8,13 @@
 #
 # Docs: https://mise.jdx.dev
 
-min_version = "2024.9.0"
+min_version = "2025.8.0"
 
 [tools]
 # AGP 9.x needs JDK 17+; 21 is the current LTS that every tool in this build supports.
 java = "temurin-21"
+# Google Play Developer API CLI (https://gplay.sh): uploads, store listing sync. Used by the play-* tasks.
+"github:PollyGlot/google-play-cli" = "2.3.2"
 
 [env]
 # Re-use an existing SDK (Android Studio, CI images…) when ANDROID_HOME is already set,
@@ -113,6 +115,55 @@ set -euo pipefail
 mkdir -p dist
 cp app/build/outputs/bundle/release/app-release.aab dist/Hafiz-release.aab
 echo "✓ dist/Hafiz-release.aab"
+'''
+
+[tasks.play-upload]
+description = "Upload dist/Hafiz-release.aab to a Google Play track (default internal) with changelogs/<versionCode>.txt as release notes (needs gplay credentials: gplay auth login or GPLAY_SERVICE_ACCOUNT; production uploads are drafts)"
+depends = ["bundle"]
+usage = '''
+arg "[track]" help="Play track: internal, alpha, beta, production or a closed-track name" default="internal"
+flag "--dry-run" help="Check the upload offline and print the release payload without publishing"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+versionName=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+versionCode=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+notes="$(mktemp -d)"
+trap 'rm -rf "$notes"' EXIT
+for dir in fastlane/metadata/android/*/; do
+  locale=$(basename "$dir")
+  if [ ! -s "${dir}changelogs/$versionCode.txt" ]; then
+    echo "Missing ${dir}changelogs/$versionCode.txt" >&2
+    exit 1
+  fi
+  cp "${dir}changelogs/$versionCode.txt" "$notes/$locale.txt"
+done
+args=(dist/Hafiz-release.aab --track "${usage_track:-internal}" --release-name "$versionName"
+  --release-notes-dir "$notes" --mapping app/build/outputs/mapping/release/mapping.txt)
+[ "${usage_dry_run:-false}" = "true" ] && args+=(--dry-run)
+gplay releases upload "${args[@]}"
+'''
+
+[tasks.play-metadata]
+description = "Validate the store listing and graphics in fastlane/metadata/android and diff them against Google Play; --confirm publishes them (needs gplay credentials)"
+usage = '''
+flag "--confirm" help="Publish the listing text and images (live immediately) instead of only showing the diff"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+dir=fastlane/metadata/android
+gplay metadata validate --dir "$dir"
+gplay metadata images validate --dir "$dir"
+if [ "${usage_confirm:-false}" = "true" ]; then
+  gplay metadata apply --dir "$dir" --confirm
+  gplay metadata images apply --dir "$dir" --confirm
+else
+  gplay metadata apply --dir "$dir" --dry-run
+  gplay metadata images apply --dir "$dir" --dry-run
+  echo "Preview only. Publish with: mise run play-metadata --confirm"
+fi
 '''
 
 [tasks.store-graphics]
