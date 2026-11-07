@@ -154,14 +154,22 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 dir=fastlane/metadata/android
+# gplay also lists promoGraphic, which the Play API now rejects with HTTP 400; manage only the slots we ship.
+types=(--type icon --type featureGraphic --type phoneScreenshots)
 gplay metadata validate --dir "$dir"
 gplay metadata images validate --dir "$dir"
 if [ "${usage_confirm:-false}" = "true" ]; then
   gplay metadata apply --dir "$dir" --confirm
-  gplay metadata images apply --dir "$dir" --confirm
+  gplay metadata images apply "${types[@]}" --dir "$dir" --confirm
 else
-  gplay metadata apply --dir "$dir" --dry-run
-  gplay metadata images apply --dir "$dir" --dry-run
+  diff=$(gplay metadata apply --dir "$dir" --dry-run --output table)
+  echo "$diff"
+  # Play has no images listing for a locale until its text listing exists, so the image diff can only run once nothing is new.
+  if grep -Eq '^summary: create=[1-9]' <<< "$diff"; then
+    echo "Image diff skipped: some listing text is not on Play yet. --confirm publishes the text first, then the images."
+  else
+    gplay metadata images apply "${types[@]}" --dir "$dir" --dry-run
+  fi
   echo "Preview only. Publish with: mise run play-metadata --confirm"
 fi
 '''
