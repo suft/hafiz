@@ -1,7 +1,6 @@
 package suft.android.hafiz.domain
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,29 +18,17 @@ class MushafLayoutTest {
     private fun parse(lines: List<String>) = MushafLayout.parse(lines.joinToString("\n").byteInputStream(), quran)
 
     @Test
-    fun cellsFollowPageSideAndThird() {
-        // Third boundaries: line 5 is the last of the top third, line 6 the first of the middle, line 11 of the bottom.
-        assertEquals(MushafCell.RightTop, layout.cell(ayah(2, 9)))
-        assertEquals(MushafCell.RightMiddle, layout.cell(ayah(2, 10)))
-        assertEquals(MushafCell.RightBottom, layout.cell(ayah(2, 14)))
-        assertEquals(MushafCell.LeftMiddle, layout.cell(ayah(2, 82)))
-        assertEquals(12, layout.page(ayah(2, 82)))
-        assertEquals(10, layout.line(ayah(2, 82)))
-        // Ayat al-Kursi.
-        assertEquals(42, layout.page(ayah(2, 255)))
-        assertEquals(8, layout.line(ayah(2, 255)))
-        assertEquals(MushafCell.LeftMiddle, layout.cell(ayah(2, 255)))
-        assertEquals(293, layout.page(ayah(18, 1)))
-        assertEquals(MushafCell.RightBottom, layout.cell(ayah(18, 1)))
-        assertEquals(604, layout.page(ayah(114, 1)))
-        assertEquals(MushafCell.LeftBottom, layout.cell(ayah(114, 1)))
-    }
-
-    @Test
-    fun framedPagesHaveNoCell() {
-        assertNull(layout.cell(ayah(1, 1)))
-        assertNull(layout.cell(ayah(2, 5)))
-        assertEquals(MushafCell.RightTop, layout.cell(ayah(2, 6)))
+    fun sideFollowsPageParity() {
+        fun check(surah: Int, number: Int, page: Int, side: PageSide) {
+            assertEquals(page, layout.page(ayah(surah, number)))
+            assertEquals(side, layout.side(ayah(surah, number)))
+        }
+        check(1, 1, 1, PageSide.Right)
+        check(2, 1, 2, PageSide.Left)
+        check(2, 6, 3, PageSide.Right)
+        check(2, 255, 42, PageSide.Left)
+        check(18, 1, 293, PageSide.Right)
+        check(114, 1, 604, PageSide.Left)
     }
 
     @Test
@@ -56,9 +43,9 @@ class MushafLayoutTest {
 
     @Test
     fun editionsDifferWhereThePrintsDo() {
-        // 2:35 is on page 6 (left) in both prints: line 11 in v1 (bottom third), line 10 in v2 (middle third).
-        assertEquals(MushafCell.LeftBottom, TestData.mushafLayout(MushafEdition.V1).cell(ayah(2, 35)))
-        assertEquals(MushafCell.LeftMiddle, TestData.mushafLayout(MushafEdition.V2).cell(ayah(2, 35)))
+        // 5:77 is on page 121 (right) in v1 and page 120 (left) in v2.
+        assertEquals(PageSide.Right, TestData.mushafLayout(MushafEdition.V1).side(ayah(5, 77)))
+        assertEquals(PageSide.Left, TestData.mushafLayout(MushafEdition.V2).side(ayah(5, 77)))
     }
 
     @Test

@@ -3,7 +3,7 @@ Hafiz ist ein Quiz, das testet, wie gut du den Heiligen Koran auswendig kannst. 
 DREI FRAGENARTEN
 • Errate die Sure: Lies oder höre einen Vers und wähle die Sure, aus der er stammt (20 Stufen).
 • Nächster Vers: Wähle den Vers, der auf den angezeigten folgt (25 Stufen).
-• Wo steht der Vers?: Wähle, wo der Vers im aufgeschlagenen Medina-Mushaf beginnt (Druck von 1405 oder 1421 n. H., in den Einstellungen wählbar): auf der rechten oder linken Seite und im oberen, mittleren oder unteren Drittel (25 Stufen).
+• Wo steht der Vers?: Wähle, wo der Vers im aufgeschlagenen Medina-Mushaf beginnt (Druck von 1405 oder 1421 n. H., in den Einstellungen wählbar): auf der rechten oder linken Seite (25 Stufen).
 
 SPIELMODI
 • Normal: Runden fester Länge. Erreiche die Meisterpunktzahl, um jede Stufe zu meistern.

@@ -24,7 +24,7 @@ object FrenchStrings : Strings {
     override fun styleSubtitle(style: GameStyle) = when (style) {
         GameStyle.GuessSurah -> "Lisez le verset et choisissez sa sourate"
         GameStyle.NextAyah -> "Choisissez le verset qui suit"
-        GameStyle.AyahPosition -> "Lisez le verset et choisissez où il commence dans le mushaf de Médine"
+        GameStyle.AyahPosition -> "Lisez le verset et choisissez la page du mushaf de Médine où il commence\u00A0: droite ou gauche"
     }
 
     override fun gameModeTitle(mode: GameMode) = when (mode) {

@@ -106,9 +106,7 @@ import suft.android.hafiz.domain.ArabicText
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Level
-import suft.android.hafiz.domain.MushafCell
 import suft.android.hafiz.domain.PageSide
-import suft.android.hafiz.domain.PageThird
 import suft.android.hafiz.domain.Question
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.ui.components.AppTopBar
@@ -272,7 +270,7 @@ internal fun QuizContent(
                     ) { slot ->
                         Column(Modifier.fillMaxWidth()) {
                             if (slot.question.style == GameStyle.AyahPosition) {
-                                PositionGrid(slot.question, slot.selected, select)
+                                PageSideOptions(slot.question, slot.selected, select)
                                 Spacer(Modifier.height(8.dp))
                             } else {
                                 slot.question.options.forEachIndexed { i, text ->
@@ -655,31 +653,28 @@ private fun optionState(index: Int, q: Question, selected: Int?): OptionState = 
     else -> OptionState.Dimmed
 }
 
-/** The six options as an open mushaf: the right page on the right in both languages. */
+/** The two options as an open mushaf: the right page on the right in every language. */
 @Composable
-private fun PositionGrid(q: Question, selected: Int?, onSelect: (Int) -> Unit) {
+private fun PageSideOptions(q: Question, selected: Int?, onSelect: (Int) -> Unit) {
     val appDirection = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (third in PageThird.entries) {
-                Row(
-                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    for (side in listOf(PageSide.Left, PageSide.Right)) {
-                        val i = MushafCell.of(side, third).ordinal
-                        // Text and icons keep the app's direction; only the placement of the pages is fixed.
-                        CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
-                            OptionButton(
-                                text = q.options[i],
-                                quranText = false,
-                                state = optionState(i, q, selected),
-                                onClick = { onSelect(i) },
-                                marker = null,
-                                modifier = Modifier.weight(1f).fillMaxHeight().testTag(QuizTestTags.option(i)),
-                            )
-                        }
-                    }
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (side in listOf(PageSide.Left, PageSide.Right)) {
+                val i = side.ordinal
+                // Text and icons keep the app's direction; only the placement of the pages is fixed.
+                CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
+                    OptionButton(
+                        text = q.options[i],
+                        quranText = false,
+                        state = optionState(i, q, selected),
+                        onClick = { onSelect(i) },
+                        marker = OptionMarker.Glyph(if (side == PageSide.Left) HafizIcons.PageLeft else HafizIcons.PageRight),
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 128.dp).testTag(QuizTestTags.option(i)),
+                        stacked = true,
+                    )
                 }
             }
         }
@@ -700,6 +695,8 @@ internal fun OptionButton(
     onClick: () -> Unit,
     marker: OptionMarker?,
     modifier: Modifier = Modifier,
+    /** Marker above the text instead of before it, for tall tiles. */
+    stacked: Boolean = false,
 ) {
     val quizColors = LocalQuizColors.current
     val strings = LocalStrings.current
@@ -748,62 +745,79 @@ internal fun OptionButton(
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        if (marker != null) {
-            val slotColor = when (state) {
-                OptionState.Correct -> quizColors.correct
-                OptionState.Wrong -> quizColors.wrong
-                else -> scheme.surfaceContainerHigh
-            }
-            Box(Modifier.size(32.dp).background(slotColor, CircleShape), contentAlignment = Alignment.Center) {
-                when (state) {
-                    OptionState.Correct -> Icon(
-                        HafizIcons.Check,
-                        contentDescription = strings.correctAnswer,
-                        modifier = Modifier.size(20.dp),
-                        tint = quizColors.onCorrect,
-                    )
-                    OptionState.Wrong -> Icon(
-                        HafizIcons.Close,
-                        contentDescription = strings.wrongAnswer,
-                        modifier = Modifier.size(20.dp),
-                        tint = scheme.onError,
-                    )
-                    else -> when (marker) {
-                        // Screen readers read only the option text, not the marker.
-                        is OptionMarker.Letter -> Text(
-                            marker.text,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.clearAndSetSemantics {},
+        val markerSlot: @Composable () -> Unit = {
+            if (marker != null) {
+                val slotColor = when (state) {
+                    OptionState.Correct -> quizColors.correct
+                    OptionState.Wrong -> quizColors.wrong
+                    else -> scheme.surfaceContainerHigh
+                }
+                Box(Modifier.size(32.dp).background(slotColor, CircleShape), contentAlignment = Alignment.Center) {
+                    when (state) {
+                        OptionState.Correct -> Icon(
+                            HafizIcons.Check,
+                            contentDescription = strings.correctAnswer,
+                            modifier = Modifier.size(20.dp),
+                            tint = quizColors.onCorrect,
                         )
-                        is OptionMarker.Glyph -> Icon(
-                            marker.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                            tint = scheme.onSurface,
+                        OptionState.Wrong -> Icon(
+                            HafizIcons.Close,
+                            contentDescription = strings.wrongAnswer,
+                            modifier = Modifier.size(20.dp),
+                            tint = scheme.onError,
                         )
+                        else -> when (marker) {
+                            // Screen readers read only the option text, not the marker.
+                            is OptionMarker.Letter -> Text(
+                                marker.text,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                            is OptionMarker.Glyph -> Icon(
+                                marker.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = scheme.onSurface,
+                            )
+                        }
                     }
                 }
             }
-            Spacer(Modifier.width(10.dp))
         }
-        Text(
-            text = text,
-            style = if (quranText) {
-                quranTextStyle(17).copy(lineHeight = NextAyahOptionLineHeight)
-            } else {
-                MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            },
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { alpha = pulse?.value ?: 1f },
-        )
-        if (marker == null) {
-            when (state) {
-                OptionState.Correct -> Icon(HafizIcons.CheckCircle, contentDescription = strings.correctAnswer, tint = quizColors.correct)
-                OptionState.Wrong -> Icon(HafizIcons.CrossCircle, contentDescription = strings.wrongAnswer, tint = quizColors.wrong)
-                else -> Unit
+        val label: @Composable (Modifier) -> Unit = { labelModifier ->
+            Text(
+                text = text,
+                style = if (quranText) {
+                    quranTextStyle(17).copy(lineHeight = NextAyahOptionLineHeight)
+                } else {
+                    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                },
+                textAlign = TextAlign.Center,
+                modifier = labelModifier.graphicsLayer { alpha = pulse?.value ?: 1f },
+            )
+        }
+        if (stacked && marker != null) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                markerSlot()
+                label(Modifier)
+            }
+        } else {
+            if (marker != null) {
+                markerSlot()
+                Spacer(Modifier.width(10.dp))
+            }
+            label(Modifier.weight(1f))
+            if (marker == null) {
+                when (state) {
+                    OptionState.Correct -> Icon(HafizIcons.CheckCircle, contentDescription = strings.correctAnswer, tint = quizColors.correct)
+                    OptionState.Wrong -> Icon(HafizIcons.CrossCircle, contentDescription = strings.wrongAnswer, tint = quizColors.wrong)
+                    else -> Unit
+                }
             }
         }
     }

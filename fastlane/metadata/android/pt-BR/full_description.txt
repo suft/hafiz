@@ -3,7 +3,7 @@ Hafiz é um quiz que testa o quanto você memorizou o Sagrado Alcorão. Leia ou 
 TRÊS ESTILOS DE PERGUNTA
 • Adivinhe a surata: leia ou ouça um versículo e escolha a surata de onde ele vem (20 níveis).
 • Próximo versículo: escolha o versículo que vem depois do exibido (25 níveis).
-• Onde está o versículo?: escolha onde o versículo começa no mushaf aberto de Medina (edição de 1405 H ou 1421 H, à sua escolha nas Configurações): a página direita ou esquerda e o terço superior, central ou inferior (25 níveis).
+• Onde está o versículo?: escolha onde o versículo começa no mushaf aberto de Medina (edição de 1405 H ou 1421 H, à sua escolha nas Configurações): a página direita ou esquerda (25 níveis).
 
 MODOS DE JOGO
 • Normal: rodadas de tamanho fixo. Alcance a pontuação de domínio para dominar cada nível.

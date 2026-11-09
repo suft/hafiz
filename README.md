@@ -47,7 +47,7 @@ Survival keeps a best score per level; Mutashabihat keeps one best score per sty
 
 **مكية أم مدنية** (Makki or Madani) sits next to the modes on the Play screen. It has no styles or levels: five surahs, each answered Makki or Madani (equal chance of each; revelation places are quran.com's `revelation_place`, bundled in `domain/Revelation.kt`). The card shows the best score and every finished game appears in the activity history.
 
-**أين الآية؟** (Where's the Ayah?) shows an ayah and asks where it starts in the open Madinah mushaf (1405H or 1421H print, chosen in Settings): the right or left page × the top, middle or bottom third (lines 1–5, 6–10, 11–15), as a 3×2 grid with the right page on the right. It reuses the next-ayah levels and is not offered in Mutashabihat mode (its options are fixed, with no look-alikes). Ayahs on the framed pages 1–2, and ayahs whose identical copy starts in another part of the mushaf, are never asked.
+**أين الآية؟** (Where's the Ayah?) shows an ayah and asks which page of the open Madinah mushaf it starts on (1405H or 1421H print, chosen in Settings): the right or left page, as two buttons with arrow icons and the right page on the right. It reuses the next-ayah levels and is not offered in Mutashabihat mode (its options are fixed, with no look-alikes). Ayahs whose identical copy starts on the other side are never asked.
 
 Recitations stream from [everyayah.com](https://everyayah.com) (26 reciters). Quran text: [Tanzil](https://tanzil.net) (Simple, v1.0.2).
 

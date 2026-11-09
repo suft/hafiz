@@ -19,7 +19,7 @@ data class Question(
     val promptAyahNumbers: List<Int>,
     /** e.g. "سورة البقرة · الآية ٢٥٥" / "Surah Al-Baqarah · Ayah 255" — only for [GameStyle.NextAyah] (where the surah is given). */
     val reference: String?,
-    /** Answers; for [GameStyle.AyahPosition], the six [MushafCell] labels in entry order. */
+    /** Answers; for [GameStyle.AyahPosition], the two [PageSide] labels in entry order. */
     val options: List<String>,
     val correctOption: Int,
 ) {
@@ -114,18 +114,18 @@ class QuestionGenerator(
                 }
                 .map { it..it }
         }
-        return if (level.style == GameStyle.AyahPosition) prompts.filter(::hasOnePosition) else prompts
+        return if (level.style == GameStyle.AyahPosition) prompts.filter(::hasOneSide) else prompts
     }
 
     /**
-     * Where's the Ayah? asks only about prompts with exactly one answer. An identical copy starting in another cell
-     * (e.g. 2:47 / 2:122) would make two answers correct. The framed pages 1–2 have no cell.
+     * Where's the Ayah? asks only about prompts with exactly one answer. An identical copy on the other page side
+     * (e.g. 2:134 left / 2:141 right) would make both answers correct.
      */
-    private fun hasOnePosition(shown: IntRange): Boolean {
+    private fun hasOneSide(shown: IntRange): Boolean {
         val layout = checkNotNull(layout) { "Where's the Ayah? needs the mushaf layout" }
-        val cell = layout.cell(shown.first) ?: return false
         if (shown.first != shown.last) return quran.surahsContaining(shown).size == 1
-        return quran.occurrencesOf(shown.first).all { layout.cell(it) == cell }
+        val side = layout.side(shown.first)
+        return quran.occurrencesOf(shown.first).all { layout.side(it) == side }
     }
 
     private fun hasTrap(shown: IntRange): Boolean = when (level.style) {
@@ -292,7 +292,7 @@ class QuestionGenerator(
     // ---------------------------------------------------------------- where's the ayah
 
     private fun positionQuestion(shown: IntRange): Question {
-        val cell = checkNotNull(checkNotNull(layout).cell(shown.first))
+        val side = checkNotNull(layout).side(shown.first)
         return Question(
             style = GameStyle.AyahPosition,
             shownAyahs = shown,
@@ -300,9 +300,9 @@ class QuestionGenerator(
             promptAyahs = shown.map(quran::text),
             promptAyahNumbers = shown.map(quran::ayahNumberInSurah),
             reference = null,
-            // Not shuffled: the grid is positional.
-            options = MushafCell.entries.map { it.label(language) },
-            correctOption = cell.ordinal,
+            // Not shuffled: the options are positional.
+            options = PageSide.entries.map { it.label(language) },
+            correctOption = side.ordinal,
         )
     }
 

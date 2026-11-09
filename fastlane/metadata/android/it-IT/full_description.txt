@@ -3,7 +3,7 @@ Hafiz è un quiz che verifica quanto bene hai memorizzato il Sacro Corano. Leggi
 TRE TIPI DI DOMANDA
 • Indovina la sura: leggi o ascolta un versetto e scegli la sura da cui proviene (20 livelli).
 • Versetto successivo: scegli il versetto che segue quello mostrato (25 livelli).
-• Dov’è il versetto?: scegli dove inizia il versetto nel mushaf di Medina aperto (edizione del 1405 H o del 1421 H, a scelta nelle Impostazioni): pagina destra o sinistra, e terzo superiore, centrale o inferiore (25 livelli).
+• Dov’è il versetto?: scegli dove inizia il versetto nel mushaf di Medina aperto (edizione del 1405 H o del 1421 H, a scelta nelle Impostazioni): pagina destra o sinistra (25 livelli).
 
 MODALITÀ DI GIOCO
 • Normale: round di lunghezza fissa. Raggiungi il punteggio di padronanza per superare ogni livello.

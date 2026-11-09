@@ -45,7 +45,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Levels
-import suft.android.hafiz.domain.MushafCell
+import suft.android.hafiz.domain.PageSide
 import suft.android.hafiz.domain.QuestionGenerator
 import suft.android.hafiz.ui.i18n.ArabicStrings
 import suft.android.hafiz.ui.theme.HafizTheme
@@ -142,12 +142,11 @@ class QuizContentTest {
     }
 
     @Test
-    fun positionGridPutsTheRightPageOnTheRight() {
+    fun positionPutsTheRightPageOnTheRight() {
         show(state(GameStyle.AyahPosition), DpSize(360.dp, 800.dp))
-        fun bounds(cell: MushafCell) = rule.onNodeWithTag(QuizTestTags.option(cell.ordinal)).getUnclippedBoundsInRoot()
-        assertTrue("right page right of left page", bounds(MushafCell.RightTop).left > bounds(MushafCell.LeftTop).left)
-        assertTrue(bounds(MushafCell.RightTop).top < bounds(MushafCell.RightMiddle).top)
-        assertTrue(bounds(MushafCell.RightMiddle).top < bounds(MushafCell.RightBottom).top)
+        fun bounds(side: PageSide) = rule.onNodeWithTag(QuizTestTags.option(side.ordinal)).getUnclippedBoundsInRoot()
+        assertTrue("right page right of left page", bounds(PageSide.Right).left >= bounds(PageSide.Left).right)
+        assertTrue("same row", bounds(PageSide.Right).top == bounds(PageSide.Left).top)
     }
 
     @Test

@@ -286,7 +286,7 @@ class QuestionCorrectnessTest {
 
     @Test
     fun everyPositionPromptIsUnambiguous() {
-        val labels = MushafCell.entries.map { it.label(AppLanguage.Arabic) }
+        val labels = PageSide.entries.map { it.label(AppLanguage.Arabic) }
         for (edition in MushafEdition.entries) {
             val layout = TestData.mushafLayout(edition)
             for (level in Levels.forStyle(GameStyle.AyahPosition, quran)) {
@@ -295,11 +295,10 @@ class QuestionCorrectnessTest {
                     val q = gen.questionFor(p)
                     val where = "$edition ${level.name(AppLanguage.Arabic)} ${quran.reference(p, AppLanguage.English)}"
                     assertEquals(where, labels, q.options)
-                    assertEquals(where, layout.cell(p.first)!!.ordinal, q.correctOption)
-                    assertTrue("$where: framed page", layout.page(p.first) > 2)
+                    assertEquals(where, layout.side(p.first).ordinal, q.correctOption)
                     if (p.first == p.last) {
                         val copies = (0 until quran.ayahCount).filter { normalised[it] == normalised[p.first] }
-                        assertTrue("$where: a copy starts in another cell", copies.all { layout.cell(it) == layout.cell(p.first) })
+                        assertTrue("$where: a copy starts on the other side", copies.all { layout.side(it) == layout.side(p.first) })
                     }
                 }
             }
@@ -307,14 +306,14 @@ class QuestionCorrectnessTest {
     }
 
     @Test
-    fun positionPoolDropsCopiesInOtherCells() {
+    fun positionPoolDropsCopiesOnTheOtherSide() {
         val whole = positionGenerator(Levels.wholeQuran(GameStyle.AyahPosition, quran)).promptPool
         fun single(surah: Int, number: Int) = ayah(surah, number).let { it..it }
-        assertFalse("2:47 starts in another cell than its copy 2:122", single(2, 47) in whole)
-        assertFalse("2:122 starts in another cell than its copy 2:47", single(2, 122) in whole)
-        assertFalse("1:1 is on the framed page 1", single(1, 1) in whole)
-        assertTrue("59:1 and 61:1 are identical but start in the same cell", single(59, 1) in whole && single(61, 1) in whole)
-        assertFalse("3:1 repeats 2:1, which is on the framed page 2", single(3, 1) in whole)
+        assertFalse("2:134 (left) has a copy 2:141 on a right page", single(2, 134) in whole)
+        assertFalse("2:141 (right) has a copy 2:134 on a left page", single(2, 141) in whole)
+        assertTrue("2:47 and 2:122 are identical copies, both on right pages", single(2, 47) in whole && single(2, 122) in whole)
+        assertTrue("page 1 is a right page", single(1, 1) in whole)
+        assertFalse("3:1 (left) repeats 31:1 on a right page", single(3, 1) in whole)
         val openings = positionGenerator(Levels.forStyle(GameStyle.AyahPosition, quran).single { it.openings }).promptPool
         assertTrue(ayah(3, 1)..ayah(3, 2) in openings)
     }

@@ -374,7 +374,7 @@ def capture(lang):
     wait_for(label["position"])
     tap(label["position"])
     tap(rid="level.0")
-    wait_for(rid="quiz.option.5")
+    wait_for(rid="quiz.option.1")
     shot(lang, 3)
 
     launch()

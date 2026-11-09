@@ -3,7 +3,7 @@ Hafiz es un quiz que pone a prueba cuánto has memorizado del Sagrado Corán. Le
 TRES TIPOS DE PREGUNTA
 • Adivina la sura: lee o escucha una aleya y elige la sura a la que pertenece (20 niveles).
 • Siguiente aleya: elige la aleya que sigue a la mostrada (25 niveles).
-• ¿Dónde está la aleya?: elige dónde empieza la aleya en el mushaf abierto de Medina (edición de 1405 H o de 1421 H, a tu elección en Ajustes): la página derecha o izquierda, y el tercio superior, medio o inferior (25 niveles).
+• ¿Dónde está la aleya?: elige dónde empieza la aleya en el mushaf abierto de Medina (edición de 1405 H o de 1421 H, a tu elección en Ajustes): la página derecha o izquierda (25 niveles).
 
 MODOS DE JUEGO
 • Normal: rondas de duración fija. Alcanza la puntuación de dominio para dominar cada nivel.

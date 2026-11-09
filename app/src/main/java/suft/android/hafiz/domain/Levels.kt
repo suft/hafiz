@@ -23,11 +23,11 @@ enum class GameStyle(
         masteryScore = 9,
     ),
 
-    /** Show an ayah, pick where it starts on the open Madinah mushaf (see [MushafCell]). */
+    /** Show an ayah, pick which page of the open Madinah mushaf it starts on (see [PageSide]). */
     AyahPosition(
         key = "position",
         questionsPerRound = 10,
-        masteryScore = 8,
+        masteryScore = 9,
         hasLookAlikes = false,
     );
 
