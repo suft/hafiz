@@ -82,7 +82,8 @@ object FrenchStrings : Strings {
         get() = "La roue dentée en haut du menu principal change la langue de l’application et le mushaf utilisé par " +
             "${styleTitle(GameStyle.AyahPosition)}\u00A0: l’${mushafEditionName(MushafEdition.V1)}, par défaut, ou l’" +
             "${mushafEditionName(MushafEdition.V2)}. Certains versets commencent à un endroit différent selon l’édition\u00A0; " +
-            "les scores sont communs aux deux."
+            "les scores sont communs aux deux." +
+            " Elle règle aussi la taille du texte des réponses dans ${styleTitle(GameStyle.NextAyah)}."
     override val guideRevelationSource =
         "Les réponses suivent le Mushaf de Médine, comme sur quran.com. Les savants divergent sur quelques sourates."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -96,6 +97,10 @@ object FrenchStrings : Strings {
         MushafEdition.V1 -> "Édition de ${number(edition.hijriYear)} H (v1)"
         MushafEdition.V2 -> "Édition de ${number(edition.hijriYear)} H (v2)"
     }
+    override val nextAyahFontSizeLabel
+        get() = "Taille du texte des réponses dans «\u00A0${styleTitle(GameStyle.NextAyah)}\u00A0»"
+    override val decreaseFontSize = "Réduire le texte"
+    override val increaseFontSize = "Agrandir le texte"
     override val credits = "Crédits"
     override val creditsQuranText = "Texte du Coran"
     override val creditsRecitations = "Récitations"

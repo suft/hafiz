@@ -79,7 +79,8 @@ object GermanStrings : Strings {
         get() = "Das Zahnrad oben im Hauptmenü ändert die Sprache der App und den Mushaf für " +
             "${styleTitle(GameStyle.AyahPosition)}: ${mushafEditionName(MushafEdition.V1)} (Standard) oder " +
             "${mushafEditionName(MushafEdition.V2)}. Manche Verse beginnen in jedem Druck an einer anderen Stelle; " +
-            "die Ergebnisse gelten für beide."
+            "die Ergebnisse gelten für beide." +
+            " Dort stellst du auch die Schriftgröße der Antworten in ${styleTitle(GameStyle.NextAyah)} ein."
     override val guideRevelationSource =
         "Die Antworten folgen dem Medina-Mushaf, wie auf quran.com. Bei einigen Suren sind sich die Gelehrten uneinig."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -93,6 +94,9 @@ object GermanStrings : Strings {
         MushafEdition.V1 -> "Druck von ${number(edition.hijriYear)} n. H. (v1)"
         MushafEdition.V2 -> "Druck von ${number(edition.hijriYear)} n. H. (v2)"
     }
+    override val nextAyahFontSizeLabel get() = "Schriftgröße der Antworten in „${styleTitle(GameStyle.NextAyah)}“"
+    override val decreaseFontSize = "Schrift verkleinern"
+    override val increaseFontSize = "Schrift vergrößern"
     override val credits = "Danksagung"
     override val creditsQuranText = "Koran-Text"
     override val creditsRecitations = "Rezitationen"

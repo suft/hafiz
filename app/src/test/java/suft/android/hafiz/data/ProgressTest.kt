@@ -79,11 +79,20 @@ class ProgressTest {
     }
 
     @Test
-    fun statisticsResetKeepsMushafEdition() {
+    fun statisticsResetKeepsSettings() {
         assertEquals(
             MushafEdition.V2,
             Progress(totalCorrect = 3, mushafEdition = MushafEdition.V2).afterStatisticsReset().mushafEdition,
         )
+        assertEquals(22, Progress(totalCorrect = 3, nextAyahFontSize = 22).afterStatisticsReset().nextAyahFontSize)
+    }
+
+    @Test
+    fun nextAyahFontSizeIsClamped() {
+        assertEquals(17, Progress().nextAyahFontSize)
+        assertEquals(28, Progress().withNextAyahFontSize(100).nextAyahFontSize)
+        assertEquals(17, Progress().withNextAyahFontSize(5).nextAyahFontSize)
+        assertEquals(20, Progress().withNextAyahFontSize(20).nextAyahFontSize)
     }
 
     @Test

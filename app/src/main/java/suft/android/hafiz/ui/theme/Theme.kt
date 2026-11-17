@@ -219,6 +219,9 @@ fun quranTextStyle(size: Int): TextStyle = TextStyle(
     localeList = LocaleList("ar"),
 )
 
+/** Quran text of a Next Ayah answer at [size] sp. */
+fun nextAyahOptionStyle(size: Int): TextStyle = quranTextStyle(size).copy(lineHeight = (size * 40f / 17f).sp)
+
 // ---------------------------------------------------------------- theme
 
 @Composable

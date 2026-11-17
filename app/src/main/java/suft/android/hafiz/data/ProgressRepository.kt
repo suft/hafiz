@@ -103,6 +103,8 @@ data class Progress(
     val autoPlay: Boolean = true,
     val language: AppLanguage = AppLanguage.English,
     val mushafEdition: MushafEdition = MushafEdition.V1,
+    /** Font size in sp of the Quran text on the Next Ayah answer buttons. */
+    val nextAyahFontSize: Int = NEXT_AYAH_FONT_MIN,
 ) {
     val overall: Score get() = Score(totalCorrect, totalWrong)
 
@@ -188,7 +190,11 @@ data class Progress(
         autoPlay = autoPlay,
         language = language,
         mushafEdition = mushafEdition,
+        nextAyahFontSize = nextAyahFontSize,
     )
+
+    fun withNextAyahFontSize(size: Int): Progress =
+        copy(nextAyahFontSize = size.coerceIn(NEXT_AYAH_FONT_MIN, NEXT_AYAH_FONT_MAX))
 
     /** Keeps the higher of the stored and the new value, for the level's best score and the mode's best streak. */
     fun withRunBest(mode: GameMode, levelId: String, score: Int, streak: Int): Progress {
@@ -221,6 +227,8 @@ data class Progress(
     companion object {
         const val NO_DAY = -1L
         const val MAX_RECENT_ROUNDS = 20
+        const val NEXT_AYAH_FONT_MIN = 17
+        const val NEXT_AYAH_FONT_MAX = 28
     }
 }
 
@@ -331,6 +339,10 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun setMushafEdition(edition: MushafEdition) {
         store.updateData { it.copy(mushafEdition = edition) }
+    }
+
+    suspend fun setNextAyahFontSize(size: Int) {
+        store.updateData { it.withNextAyahFontSize(size) }
     }
 
     suspend fun resetStatistics() {

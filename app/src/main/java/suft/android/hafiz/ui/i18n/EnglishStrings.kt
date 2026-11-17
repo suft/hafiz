@@ -75,7 +75,8 @@ object EnglishStrings : Strings {
         get() = "The gear at the top of the main menu changes the app language and the mushaf used by " +
             "${styleTitle(GameStyle.AyahPosition)}: the ${mushafEditionName(MushafEdition.V1)}, the default, or the " +
             "${mushafEditionName(MushafEdition.V2)}. Some ayahs start in a different place in each print; " +
-            "scores are shared by both."
+            "scores are shared by both." +
+            " It also sets the answer text size in ${styleTitle(GameStyle.NextAyah)}."
     override val guideRevelationSource = "Answers follow the Madinah Mushaf, as on quran.com. Scholars differ on a few surahs."
     override fun statisticsSummary(percent: Int, total: Int) =
         "Accuracy ${percent(percent)} across ${questionsCount(total)}"
@@ -88,6 +89,9 @@ object EnglishStrings : Strings {
         MushafEdition.V1 -> "${number(edition.hijriYear)}H print (v1)"
         MushafEdition.V2 -> "${number(edition.hijriYear)}H print (v2)"
     }
+    override val nextAyahFontSizeLabel get() = "Answer text size in “${styleTitle(GameStyle.NextAyah)}”"
+    override val decreaseFontSize = "Smaller text"
+    override val increaseFontSize = "Larger text"
     override val credits = "Credits"
     override val creditsQuranText = "Quran text"
     override val creditsRecitations = "Recitations"

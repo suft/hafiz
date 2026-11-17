@@ -58,9 +58,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,11 +82,13 @@ import suft.android.hafiz.ui.i18n.SystemAppLanguage
 import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.theme.InterFont
 import suft.android.hafiz.ui.theme.NaskhFont
+import suft.android.hafiz.ui.theme.nextAyahOptionStyle
 
 @Composable
 fun HomeScreen(
     container: AppContainer,
     progress: Progress,
+    nextAyahPreview: String,
     onOpenPlay: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenStats: () -> Unit,
@@ -185,6 +189,9 @@ fun HomeScreen(
             onLanguage = { scope.launch { container.progress.setLanguage(it); SystemAppLanguage.set(context, it) } },
             edition = progress.mushafEdition,
             onEdition = { scope.launch { container.progress.setMushafEdition(it) } },
+            nextAyahFontSize = progress.nextAyahFontSize,
+            onNextAyahFontSize = { scope.launch { container.progress.setNextAyahFontSize(it) } },
+            nextAyahPreview = nextAyahPreview,
             onClose = { showSettings = false },
         )
         CreditsOverlay(visible = showCredits, onClose = { showCredits = false })
@@ -375,8 +382,8 @@ private fun FullScreenOverlay(
 }
 
 /**
- * Full-screen, opaque settings page: the app language (a full-width row per language, each in its own name) and the
- * mushaf edition that Where's the Ayah? uses. Choices apply
+ * Full-screen, opaque settings page: the app language (a full-width row per language, each in its own name), the
+ * mushaf edition that Where's the Ayah? uses and the Quran text size of the Next Ayah answers. Choices apply
  * immediately and the page stays open until × or Back.
  */
 @Composable
@@ -386,6 +393,9 @@ private fun SettingsOverlay(
     onLanguage: (AppLanguage) -> Unit,
     edition: MushafEdition,
     onEdition: (MushafEdition) -> Unit,
+    nextAyahFontSize: Int,
+    onNextAyahFontSize: (Int) -> Unit,
+    nextAyahPreview: String,
     onClose: () -> Unit,
 ) {
     val strings = LocalStrings.current
@@ -414,6 +424,48 @@ private fun SettingsOverlay(
             MushafEdition.entries.forEach { e ->
                 EditionOption(e, e == edition) { if (e != edition) onEdition(e) }
             }
+        }
+        Text(
+            strings.nextAyahFontSizeLabel,
+            style = MaterialTheme.typography.labelLarge,
+            color = labelColor,
+            textAlign = TextAlign.Center,
+        )
+        FontSizeStepper(nextAyahFontSize, onNextAyahFontSize, nextAyahPreview)
+    }
+}
+
+@Composable
+private fun FontSizeStepper(size: Int, onSize: (Int) -> Unit, preview: String) {
+    val strings = LocalStrings.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                IconButton(onClick = { onSize(size - 1) }, enabled = size > Progress.NEXT_AYAH_FONT_MIN) {
+                    Icon(HafizIcons.Decrease, contentDescription = strings.decreaseFontSize)
+                }
+                Text(
+                    strings.number(size),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                IconButton(onClick = { onSize(size + 1) }, enabled = size < Progress.NEXT_AYAH_FONT_MAX) {
+                    Icon(HafizIcons.Increase, contentDescription = strings.increaseFontSize)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                preview,
+                style = nextAyahOptionStyle(size),
+                textAlign = TextAlign.Center,
+                color = scheme.onSurface,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

@@ -173,7 +173,7 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                             .forEach { (place, text) ->
                                 OptionButton(
                                     text = text,
-                                    quranText = false,
+                                    quranTextSize = null,
                                     state = when {
                                         selected == null -> OptionState.Open
                                         place == answer -> OptionState.Correct

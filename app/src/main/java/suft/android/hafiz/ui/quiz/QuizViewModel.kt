@@ -18,6 +18,7 @@ import suft.android.hafiz.audio.PlaybackStatus
 import suft.android.hafiz.audio.RecitationPlayer
 import suft.android.hafiz.audio.Reciter
 import suft.android.hafiz.audio.Reciters
+import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
@@ -42,6 +43,7 @@ data class QuizUiState(
     val previousBest: Int = 0,
     val reciter: Reciter = Reciters.default,
     val autoPlay: Boolean = true,
+    val nextAyahFontSize: Int = Progress.NEXT_AYAH_FONT_MIN,
     val mode: GameMode = GameMode.Regular,
     /** Wrong answers, correct streak and its best in the current game. */
     val wrong: Int = 0,
@@ -101,6 +103,7 @@ class QuizViewModel(
                 it.copy(
                     reciter = Reciters.byFolder(saved.reciterFolder),
                     autoPlay = saved.autoPlay,
+                    nextAyahFontSize = saved.nextAyahFontSize,
                     previousBest = if (mode.endless) saved.runBest(mode, level.id) else saved.best(level.id),
                 )
             }

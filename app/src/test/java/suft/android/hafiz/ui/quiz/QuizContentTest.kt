@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -27,12 +28,17 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.then
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.test.espresso.Espresso
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -164,6 +170,24 @@ class QuizContentTest {
 
     @Test
     fun guessSurahOptionsStayPut() = assertOptionsStayPut(GameStyle.GuessSurah)
+
+    private fun optionFontSize(s: QuizUiState): TextUnit {
+        show(s)
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(s.question!!.options[0], useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.first().layoutInput.style.fontSize
+    }
+
+    @Test
+    fun nextAyahOptionsUseTheChosenSize() {
+        assertEquals(28.sp, optionFontSize(state(GameStyle.NextAyah).copy(nextAyahFontSize = 28)))
+    }
+
+    @Test
+    fun guessSurahOptionsIgnoreTheSize() {
+        assertNotEquals(28.sp, optionFontSize(state(GameStyle.GuessSurah).copy(nextAyahFontSize = 28)))
+    }
 
     /** The options pane sits at the same place for a long prompt (2:255) and a short one (108:1). */
     private fun assertOptionsStayPut(style: GameStyle) {

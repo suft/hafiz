@@ -74,7 +74,8 @@ object ArabicStrings : Strings {
     override val guideSettings
         get() = "زر الإعدادات أعلى القائمة الرئيسية يغيّر لغة التطبيق والمصحف الذي تعتمده " +
             "«${styleTitle(GameStyle.AyahPosition)}»: ${mushafEditionName(MushafEdition.V1)} وهي الافتراضية، أو " +
-            "${mushafEditionName(MushafEdition.V2)}. تبدأ بعض الآيات في موضع مختلف في كل طبعة، والنتائج مشتركة بين الطبعتين."
+            "${mushafEditionName(MushafEdition.V2)}. تبدأ بعض الآيات في موضع مختلف في كل طبعة، والنتائج مشتركة بين الطبعتين." +
+            " ويمكنك منه أيضًا تكبير خط الإجابات في «${styleTitle(GameStyle.NextAyah)}»."
     override val guideRevelationSource = "الإجابات وفق مصحف المدينة النبوية كما في quran.com، وقد اختلف العلماء في بعض السور."
     override fun statisticsSummary(percent: Int, total: Int) =
         "دقة إجاباتك ${percent(percent)} في ${questionsCount(total)}"
@@ -87,6 +88,9 @@ object ArabicStrings : Strings {
         MushafEdition.V1 -> "طبعة ${number(edition.hijriYear)}هـ (الإصدار الأول)"
         MushafEdition.V2 -> "طبعة ${number(edition.hijriYear)}هـ (الإصدار الثاني)"
     }
+    override val nextAyahFontSizeLabel get() = "حجم خط الإجابات في «${styleTitle(GameStyle.NextAyah)}»"
+    override val decreaseFontSize = "تصغير الخط"
+    override val increaseFontSize = "تكبير الخط"
     override val credits = "شكر وتقدير"
     override val creditsQuranText = "نص القرآن الكريم"
     override val creditsRecitations = "التلاوات"

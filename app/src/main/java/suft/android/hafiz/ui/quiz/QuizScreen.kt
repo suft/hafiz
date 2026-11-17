@@ -92,7 +92,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -121,9 +120,8 @@ import suft.android.hafiz.ui.i18n.Strings
 import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.theme.LocalQuizColors
 import suft.android.hafiz.ui.theme.NaskhFont
+import suft.android.hafiz.ui.theme.nextAyahOptionStyle
 import suft.android.hafiz.ui.theme.quranTextStyle
-
-private val NextAyahOptionLineHeight = 40.sp
 
 /** Share of the body height the options pane takes on portrait screens. */
 private const val OPTIONS_HEIGHT_FRACTION = 0.45f
@@ -276,7 +274,11 @@ internal fun QuizContent(
                                 slot.question.options.forEachIndexed { i, text ->
                                     OptionButton(
                                         text = text,
-                                        quranText = slot.question.style == GameStyle.NextAyah,
+                                        quranTextSize = if (slot.question.style == GameStyle.NextAyah) {
+                                            state.nextAyahFontSize
+                                        } else {
+                                            null
+                                        },
                                         state = optionState(i, slot.question, slot.selected),
                                         onClick = { select(i) },
                                         marker = OptionMarker.Letter(strings.optionMarker(i)),
@@ -668,7 +670,7 @@ private fun PageSideOptions(q: Question, selected: Int?, onSelect: (Int) -> Unit
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                     OptionButton(
                         text = q.options[i],
-                        quranText = false,
+                        quranTextSize = null,
                         state = optionState(i, q, selected),
                         onClick = { onSelect(i) },
                         marker = OptionMarker.Glyph(if (side == PageSide.Left) HafizIcons.PageLeft else HafizIcons.PageRight),
@@ -690,7 +692,8 @@ internal sealed interface OptionMarker {
 @Composable
 internal fun OptionButton(
     text: String,
-    quranText: Boolean,
+    /** Quran-text font size in sp, or null for UI text. */
+    quranTextSize: Int?,
     state: OptionState,
     onClick: () -> Unit,
     marker: OptionMarker?,
@@ -788,8 +791,8 @@ internal fun OptionButton(
         val label: @Composable (Modifier) -> Unit = { labelModifier ->
             Text(
                 text = text,
-                style = if (quranText) {
-                    quranTextStyle(17).copy(lineHeight = NextAyahOptionLineHeight)
+                style = if (quranTextSize != null) {
+                    nextAyahOptionStyle(quranTextSize)
                 } else {
                     MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 },
