@@ -51,7 +51,7 @@ Survival keeps a best score per level; Mutashabihat keeps one best score per sty
 
 Recitations stream from [everyayah.com](https://everyayah.com) (26 reciters). Quran text: [Tanzil](https://tanzil.net) (Simple, v1.0.2).
 
-The interface language (Arabic, English, German, Spanish, French, Italian or Brazilian Portuguese; English is the default) and the mushaf print that Where's the Ayah? uses (1405H v1, the default, or 1421H v2) are chosen in Settings, the gear button on the main menu; scores and statistics are shared by both prints. On Android 13 and later the language is also the app's language in the system settings (Apps → Hafiz → Language), and changing either one changes both. The Quran text is always Arabic.
+The interface language (Arabic, English, German, Spanish, French, Italian or Brazilian Portuguese; English is the default) and the mushaf print that Where's the Ayah? uses (1405H v1, the default, or 1421H v2) are chosen in Settings, the gear button on the main menu; scores and statistics are shared by both prints. Settings also sets the size of the Quran text on the Next Ayah answer buttons (17 to 28 sp in steps of 1, default 17), with a live preview. On Android 13 and later the language is also the app's language in the system settings (Apps → Hafiz → Language), and changing either one changes both. The Quran text is always Arabic.
 
 ---
 
@@ -80,7 +80,7 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `play-upload [track]` | Build the release `.aab` and upload it to a Play track (default `internal`) with `changelogs/<versionCode>.txt` as release notes; `--dry-run` checks it without publishing (needs [gplay](https://gplay.sh) credentials) |
 | `play-metadata` | Validate the store listing and graphics in `fastlane/metadata/android` and diff them against Play; `--confirm` publishes them (needs gplay credentials) |
 | `store-graphics` | Play Store icon and feature graphic → `fastlane/metadata/android/{en-US,ar}/images/` (ImageMagick 7) |
-| `screenshots` | Play/README screenshots (6 Arabic, 6 English, 1080×1920: menu, two questions, statistics, load screen, credits) on a headless emulator → `fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/` (python3, KVM; first run downloads the emulator) |
+| `screenshots` | Play/README screenshots (13 Arabic, 13 English, 1080×1920: menu, questions, statistics, load screen, credits, settings, game modes, result, how to play, levels) on a headless emulator → `fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/` (python3, KVM; first run downloads the emulator) |
 | `keystore` | Create `release.jks` + `keystore.properties` for release signing |
 | `mutashabihat` | Regenerate `assets/mutashabihat.txt` from Aswaatul Qurraa (python3) and merge the supplement |
 | `mushaf-layout` | Regenerate `assets/mushaf_layout_v1.txt` and `mushaf_layout_v2.txt` (the page and line of every ayah in the 1405H and 1421H Madinah mushaf prints) from quran.com (python3) |

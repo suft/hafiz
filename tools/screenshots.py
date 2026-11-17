@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Captures the Play/README screenshots (6 Arabic, 6 English, 1080x1920) on a headless emulator.
+"""Captures the Play/README screenshots (13 Arabic, 13 English, 1080x1920) on a headless emulator.
 
 Boots a dedicated AVD (created on first run), installs dist/Hafiz-debug.apk, seeds the statistics, drives the
 real app through adb + uiautomator and captures with screencap. Output goes to
-fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..6}.png:
+fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..13}.png:
 
   1 main menu, 2 a Guess the Surah question, 3 a Where's the Ayah? question, 4 Statistics -> Surahs tab,
-  5 the load screen, 6 the Credits overlay.
+  5 the load screen, 6 the Credits overlay, 7 the Settings page scrolled to the Next Ayah text size,
+  8 a Next Ayah question, 9 the game modes, 10 a Makki or Madani question, 11 the Survival game-over result,
+  12 How to play, 13 the levels of Guess the Surah.
 
 Needs KVM, adb/sdkmanager/avdmanager on PATH and ANDROID_HOME set (mise does both). The first run downloads the
 emulator and a system image (about 2 GB) into the SDK. Python 3 standard library only.
@@ -47,9 +49,15 @@ OUT = {
 # Must follow ArabicStrings / EnglishStrings in app/src/main/java/suft/android/hafiz/ui/i18n/ArabicStrings.kt / EnglishStrings.kt.
 LABELS = {
     "ar": {"play": "العب", "regular": "عادي", "guess": "آية وسورة", "position": "أين الآية؟",
-           "stats": "إحصائيات", "surahs": "السور", "credits": "شكر وتقدير", "sources": "المصادر"},
+           "stats": "إحصائيات", "surahs": "السور", "credits": "شكر وتقدير", "sources": "المصادر",
+           "settings": "الإعدادات", "larger": "تكبير الخط", "next": "آيات", "survival": "البقاء",
+           "revelation": "مكية أم مدنية", "revelation_question": "أين نزلت هذه السورة؟",
+           "game_over": "انتهت اللعبة", "guide": "طريقة اللعب", "guide_heading": "أنواع الأسئلة"},
     "en": {"play": "Play", "regular": "Regular", "guess": "Guess the Surah", "position": "Where's the Ayah?",
-           "stats": "Statistics", "surahs": "Surahs", "credits": "Credits", "sources": "Sources"},
+           "stats": "Statistics", "surahs": "Surahs", "credits": "Credits", "sources": "Sources",
+           "settings": "Settings", "larger": "Larger text", "next": "Next Ayah", "survival": "Survival",
+           "revelation": "Makki or Madani", "revelation_question": "Where was this surah revealed?",
+           "game_over": "Game over", "guide": "How to play", "guide_heading": "Question styles"},
 }
 LANGUAGE = {"ar": "Arabic", "en": "English"}
 BUILD = ROOT / "build"
@@ -233,6 +241,7 @@ def fixture(lang):
         "surahCorrect": {str(k): v for k, v in correct.items()},
         "surahWrong": {str(k): v for k, v in wrong.items()},
         "autoPlay": False,  # an idle play button, and no audio download
+        "nextAyahFontSize": 22,  # the Next Ayah question and the Settings stepper show a non-default size
         "language": LANGUAGE[lang],
     })
 
@@ -354,6 +363,20 @@ def shot_loading(lang, n):
     fail(f"could not capture the load screen within {LOAD_CAPTURE_MAX_S} s of launch in {LOAD_ATTEMPTS} attempts")
 
 
+def play_until_game_over(label):
+    """Answers the first option of every Survival question until the first mistake ends the game."""
+    for _ in range(60):
+        _, root = dump()
+        if root is not None:
+            if find_in(root, label["game_over"]):
+                return
+            option = find_in(root, rid="quiz.option.0")
+            if option:
+                sh(f"input tap {option[0]} {option[1]}")
+        time.sleep(1.5)  # the next question follows the feedback pause
+    fail("the Survival game did not end")
+
+
 def capture(lang):
     label = LABELS[lang]
     seed(lang)
@@ -390,6 +413,59 @@ def capture(lang):
     tap(label["credits"])
     wait_for(label["sources"])
     shot(lang, 6)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["settings"])
+    time.sleep(1)
+    # The page scrolls and its lower part is not in the UI tree until scrolled to: swipe to the end, which brings
+    # the text size stepper and its preview into view.
+    for _ in range(2):
+        sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
+        time.sleep(0.7)
+    wait_for(label["larger"])
+    shot(lang, 7)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["play"])
+    tap(label["regular"])
+    tap(label["next"])
+    tap(rid="level.0")
+    wait_for(rid="quiz.option.3")
+    shot(lang, 8)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["play"])
+    wait_for(label["survival"])
+    shot(lang, 9)
+    tap(label["revelation"])
+    wait_for(label["revelation_question"])
+    shot(lang, 10)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["play"])
+    tap(label["survival"])
+    tap(label["guess"])
+    tap(rid="level.0")
+    play_until_game_over(label)
+    shot(lang, 11)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["guide"])
+    wait_for(label["guide_heading"])
+    shot(lang, 12)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["play"])
+    tap(label["regular"])
+    tap(label["guess"])
+    wait_for(rid="level.0")
+    shot(lang, 13)
 
 
 def main():
