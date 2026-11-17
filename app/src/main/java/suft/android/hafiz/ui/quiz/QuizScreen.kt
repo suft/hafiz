@@ -274,6 +274,7 @@ internal fun QuizContent(
                                 slot.question.options.forEachIndexed { i, text ->
                                     OptionButton(
                                         text = text,
+                                        tintIndex = i,
                                         quranTextSize = if (slot.question.style == GameStyle.NextAyah) {
                                             state.nextAyahFontSize
                                         } else {
@@ -670,6 +671,7 @@ private fun PageSideOptions(q: Question, selected: Int?, onSelect: (Int) -> Unit
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                     OptionButton(
                         text = q.options[i],
+                        tintIndex = i,
                         quranTextSize = null,
                         state = optionState(i, q, selected),
                         onClick = { onSelect(i) },
@@ -692,6 +694,8 @@ internal sealed interface OptionMarker {
 @Composable
 internal fun OptionButton(
     text: String,
+    /** Which of the option tints the idle button takes: the option's index. */
+    tintIndex: Int,
     /** Quran-text font size in sp, or null for UI text. */
     quranTextSize: Int?,
     state: OptionState,
@@ -709,7 +713,7 @@ internal fun OptionButton(
         when (state) {
             OptionState.Correct -> quizColors.correctContainer
             OptionState.Wrong -> quizColors.wrongContainer
-            else -> scheme.surfaceContainerLow
+            else -> quizColors.optionTints[tintIndex % quizColors.optionTints.size]
         },
         label = "optionContainer",
     )

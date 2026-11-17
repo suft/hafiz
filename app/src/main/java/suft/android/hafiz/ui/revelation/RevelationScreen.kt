@@ -170,9 +170,10 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                     val answer = state.questions[index].place
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(RevelationPlace.Makkah to strings.makki, RevelationPlace.Madinah to strings.madani)
-                            .forEach { (place, text) ->
+                            .forEachIndexed { i, (place, text) ->
                                 OptionButton(
                                     text = text,
+                                    tintIndex = i,
                                     quranTextSize = null,
                                     state = when {
                                         selected == null -> OptionState.Open

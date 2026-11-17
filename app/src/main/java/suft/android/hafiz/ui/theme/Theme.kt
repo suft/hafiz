@@ -75,6 +75,8 @@ data class QuizColors(
     val correctContainer: Color,
     val wrong: Color,
     val wrongContainer: Color,
+    /** Very light container tints of the first four answer options, so neighbouring options are easy to tell apart. */
+    val optionTints: List<Color>,
     val gold: Color,
 )
 
@@ -140,6 +142,7 @@ private val LightQuiz = QuizColors(
     correct = Color(0xFF0F7A47),
     onCorrect = Color.White,
     correctContainer = Color(0xFFD4F0DF),
+    optionTints = listOf(Color(0xFFE6EFFB), Color(0xFFFBF0D6), Color(0xFFEEE6F8), Color(0xFFDDF1F3)),
     wrong = Color(0xFFC0362C),
     wrongContainer = Color(0xFFFBE1DE),
     gold = Color(0xFFB8892A),
@@ -149,6 +152,7 @@ private val DarkQuiz = QuizColors(
     correct = Color(0xFF7FD8A6),
     onCorrect = Color(0xFF003920),
     correctContainer = Color(0xFF1C4A33),
+    optionTints = listOf(Color(0xFF1D2A3A), Color(0xFF2E2819), Color(0xFF2A2236), Color(0xFF16302F)),
     wrong = Color(0xFFFFB4AB),
     wrongContainer = Color(0xFF5F1F19),
     gold = Color(0xFFE6C26B),
