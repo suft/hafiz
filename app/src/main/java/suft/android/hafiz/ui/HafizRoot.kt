@@ -214,7 +214,7 @@ private fun AppNavHost(
             HomeScreen(
                 container = container,
                 progress = progress,
-                nextAyahPreview = quran.text(1),
+                quranPreview = quran.text(1),
                 onOpenPlay = { nav.navigateFrom(entry, ModesRoute) },
                 onOpenGuide = { nav.navigateFrom(entry, GuideRoute) },
                 onOpenStats = { nav.navigateFrom(entry, StatsRoute) },

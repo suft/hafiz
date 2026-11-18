@@ -80,7 +80,7 @@ object PortugueseStrings : Strings {
             "${styleTitle(GameStyle.AyahPosition)}: a ${mushafEditionName(MushafEdition.V1)}, a padrão, ou a " +
             "${mushafEditionName(MushafEdition.V2)}. Alguns versículos começam em lugares diferentes em cada edição; " +
             "as pontuações são compartilhadas entre as duas." +
-            " Ela também ajusta o tamanho do texto das respostas em ${styleTitle(GameStyle.NextAyah)}."
+            " Ela também ajusta o tamanho do texto do Alcorão nas perguntas e nas respostas."
     override val guideRevelationSource =
         "As respostas seguem o Mushaf de Medina, como no quran.com. Os sábios divergem sobre algumas suratas."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -94,7 +94,7 @@ object PortugueseStrings : Strings {
         MushafEdition.V1 -> "Edição de ${number(edition.hijriYear)} H (v1)"
         MushafEdition.V2 -> "Edição de ${number(edition.hijriYear)} H (v2)"
     }
-    override val nextAyahFontSizeLabel get() = "Tamanho do texto das respostas em “${styleTitle(GameStyle.NextAyah)}”"
+    override val quranFontSizeLabel = "Tamanho do texto do Alcorão"
     override val decreaseFontSize = "Diminuir o texto"
     override val increaseFontSize = "Aumentar o texto"
     override val credits = "Créditos"

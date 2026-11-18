@@ -6,9 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -179,17 +177,17 @@ class NavigationTest {
     }
 
     @Test
-    fun settingsStepperChangesNextAyahFontSize() {
+    fun settingsStepperChangesQuranFontSize() {
         waitForHome()
         rule.onNodeWithContentDescription(ArabicStrings.settings).performClick()
-        rule.onNodeWithContentDescription(ArabicStrings.decreaseFontSize).performScrollTo().assertIsNotEnabled()
         val container = (rule.activity.application as HafizApp).container
         // Each tap derives from the stored size, so wait for the write before the next one.
-        for (expected in 18..19) {
+        for (expected in 23..24) {
             rule.onNodeWithContentDescription(ArabicStrings.increaseFontSize).performScrollTo().performClick()
-            rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().nextAyahFontSize } == expected }
+            rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().quranFontSize } == expected }
         }
-        rule.onNodeWithContentDescription(ArabicStrings.decreaseFontSize).assertIsEnabled()
+        rule.onNodeWithContentDescription(ArabicStrings.decreaseFontSize).performScrollTo().performClick()
+        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().quranFontSize } == 23 }
     }
 
     @Test

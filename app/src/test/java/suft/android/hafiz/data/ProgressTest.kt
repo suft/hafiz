@@ -84,15 +84,21 @@ class ProgressTest {
             MushafEdition.V2,
             Progress(totalCorrect = 3, mushafEdition = MushafEdition.V2).afterStatisticsReset().mushafEdition,
         )
-        assertEquals(22, Progress(totalCorrect = 3, nextAyahFontSize = 22).afterStatisticsReset().nextAyahFontSize)
+        assertEquals(26, Progress(totalCorrect = 3, quranFontSize = 26).afterStatisticsReset().quranFontSize)
     }
 
     @Test
-    fun nextAyahFontSizeIsClamped() {
-        assertEquals(17, Progress().nextAyahFontSize)
-        assertEquals(28, Progress().withNextAyahFontSize(100).nextAyahFontSize)
-        assertEquals(17, Progress().withNextAyahFontSize(5).nextAyahFontSize)
-        assertEquals(20, Progress().withNextAyahFontSize(20).nextAyahFontSize)
+    fun quranFontSizeIsClamped() {
+        assertEquals(22, Progress().quranFontSize)
+        assertEquals(32, Progress().withQuranFontSize(100).quranFontSize)
+        assertEquals(14, Progress().withQuranFontSize(5).quranFontSize)
+        assertEquals(20, Progress().withQuranFontSize(20).quranFontSize)
+    }
+
+    @Test
+    fun storedNextAyahFontSizeIsKept() {
+        val p = json.decodeFromString(Progress.serializer(), """{"nextAyahFontSize":20}""")
+        assertEquals(20, p.quranFontSize)
     }
 
     @Test

@@ -6,7 +6,7 @@ real app through adb + uiautomator and captures with screencap. Output goes to
 fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..13}.png:
 
   1 main menu, 2 a Guess the Surah question, 3 a Where's the Ayah? question, 4 Statistics -> Surahs tab,
-  5 the load screen, 6 the Credits overlay, 7 the Settings page scrolled to the Next Ayah text size,
+  5 the load screen, 6 the Credits overlay, 7 the Settings page scrolled to the Quran text size,
   8 a Next Ayah question, 9 the game modes, 10 a Makki or Madani question, 11 the Survival game-over result,
   12 How to play, 13 the levels of Guess the Surah.
 
@@ -241,7 +241,6 @@ def fixture(lang):
         "surahCorrect": {str(k): v for k, v in correct.items()},
         "surahWrong": {str(k): v for k, v in wrong.items()},
         "autoPlay": False,  # an idle play button, and no audio download
-        "nextAyahFontSize": 22,  # the Next Ayah question and the Settings stepper show a non-default size
         "language": LANGUAGE[lang],
     })
 
@@ -432,7 +431,7 @@ def capture(lang):
     tap(label["regular"])
     tap(label["next"])
     tap(rid="level.0")
-    wait_for(rid="quiz.option.3")
+    wait_for(rid="quiz.option.0")  # Next Ayah options can be long enough that the last one is scrolled out of the tree
     shot(lang, 8)
 
     launch()

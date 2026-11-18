@@ -181,12 +181,22 @@ class QuizContentTest {
 
     @Test
     fun nextAyahOptionsUseTheChosenSize() {
-        assertEquals(28.sp, optionFontSize(state(GameStyle.NextAyah).copy(nextAyahFontSize = 28)))
+        assertEquals(28.sp, optionFontSize(state(GameStyle.NextAyah).copy(quranFontSize = 28)))
     }
 
     @Test
     fun guessSurahOptionsIgnoreTheSize() {
-        assertNotEquals(28.sp, optionFontSize(state(GameStyle.GuessSurah).copy(nextAyahFontSize = 28)))
+        assertNotEquals(28.sp, optionFontSize(state(GameStyle.GuessSurah).copy(quranFontSize = 28)))
+    }
+
+    @Test
+    fun promptUsesTheChosenSize() {
+        val s = state(GameStyle.GuessSurah).copy(quranFontSize = 30)
+        show(s)
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNode(hasText(s.question!!.promptAyahs.first(), substring = true), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        assertEquals(30.sp, results.first().layoutInput.style.fontSize)
     }
 
     /** The options pane sits at the same place for a long prompt (2:255) and a short one (108:1). */

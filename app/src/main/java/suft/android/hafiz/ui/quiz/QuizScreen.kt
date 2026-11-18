@@ -276,7 +276,7 @@ internal fun QuizContent(
                                         text = text,
                                         tintIndex = i,
                                         quranTextSize = if (slot.question.style == GameStyle.NextAyah) {
-                                            state.nextAyahFontSize
+                                            state.quranFontSize
                                         } else {
                                             null
                                         },
@@ -302,7 +302,12 @@ internal fun QuizContent(
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             ProgressHeader(state, onNext = onNext)
                             Spacer(Modifier.height(10.dp))
-                            PromptCard(q, state.number, Modifier.weight(1f).padding(bottom = 8.dp).testTag(QuizTestTags.PROMPT))
+                            PromptCard(
+                                q,
+                                state.number,
+                                state.quranFontSize,
+                                Modifier.weight(1f).padding(bottom = 8.dp).testTag(QuizTestTags.PROMPT),
+                            )
                         }
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             audio()
@@ -329,6 +334,7 @@ internal fun QuizContent(
                         PromptCard(
                             q,
                             state.number,
+                            state.quranFontSize,
                             Modifier
                                 .weight(1f)
                                 .heightIn(min = 120.dp)
@@ -488,7 +494,7 @@ internal fun PointsChip(score: Int) {
 // ---------------------------------------------------------------- prompt
 
 @Composable
-private fun PromptCard(q: Question, number: Int, modifier: Modifier = Modifier) {
+private fun PromptCard(q: Question, number: Int, size: Int, modifier: Modifier = Modifier) {
     val reduce = rememberReduceMotion()
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -502,21 +508,15 @@ private fun PromptCard(q: Question, number: Int, modifier: Modifier = Modifier) 
                 transitionSpec = { questionSwap(reduce) },
                 contentAlignment = Alignment.Center,
                 label = "prompt",
-            ) { (_, shown) -> PromptBody(shown) }
+            ) { (_, shown) -> PromptBody(shown, size) }
         }
     }
 }
 
 @Composable
-private fun PromptBody(q: Question) {
+private fun PromptBody(q: Question, size: Int) {
     val strings = LocalStrings.current
     val prompt = formatPrompt(q)
-    val size = when {
-        prompt.length < 80 -> 28
-        prompt.length < 200 -> 24
-        prompt.length < 450 -> 21
-        else -> 19
-    }
     // Each question gets its own scroll state, so it starts at the top.
     Column(
         modifier = Modifier

@@ -82,13 +82,13 @@ import suft.android.hafiz.ui.i18n.SystemAppLanguage
 import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.theme.InterFont
 import suft.android.hafiz.ui.theme.NaskhFont
-import suft.android.hafiz.ui.theme.nextAyahOptionStyle
+import suft.android.hafiz.ui.theme.quranTextStyle
 
 @Composable
 fun HomeScreen(
     container: AppContainer,
     progress: Progress,
-    nextAyahPreview: String,
+    quranPreview: String,
     onOpenPlay: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenStats: () -> Unit,
@@ -189,9 +189,9 @@ fun HomeScreen(
             onLanguage = { scope.launch { container.progress.setLanguage(it); SystemAppLanguage.set(context, it) } },
             edition = progress.mushafEdition,
             onEdition = { scope.launch { container.progress.setMushafEdition(it) } },
-            nextAyahFontSize = progress.nextAyahFontSize,
-            onNextAyahFontSize = { scope.launch { container.progress.setNextAyahFontSize(it) } },
-            nextAyahPreview = nextAyahPreview,
+            quranFontSize = progress.quranFontSize,
+            onQuranFontSize = { scope.launch { container.progress.setQuranFontSize(it) } },
+            quranPreview = quranPreview,
             onClose = { showSettings = false },
         )
         CreditsOverlay(visible = showCredits, onClose = { showCredits = false })
@@ -383,8 +383,8 @@ private fun FullScreenOverlay(
 
 /**
  * Full-screen, opaque settings page: the app language (a full-width row per language, each in its own name), the
- * mushaf edition that Where's the Ayah? uses and the Quran text size of the Next Ayah answers. Choices apply
- * immediately and the page stays open until × or Back.
+ * mushaf edition that Where's the Ayah? uses and the size of all Quran text (question prompts and Next Ayah answers).
+ * Choices apply immediately and the page stays open until × or Back.
  */
 @Composable
 private fun SettingsOverlay(
@@ -393,9 +393,9 @@ private fun SettingsOverlay(
     onLanguage: (AppLanguage) -> Unit,
     edition: MushafEdition,
     onEdition: (MushafEdition) -> Unit,
-    nextAyahFontSize: Int,
-    onNextAyahFontSize: (Int) -> Unit,
-    nextAyahPreview: String,
+    quranFontSize: Int,
+    onQuranFontSize: (Int) -> Unit,
+    quranPreview: String,
     onClose: () -> Unit,
 ) {
     val strings = LocalStrings.current
@@ -426,12 +426,12 @@ private fun SettingsOverlay(
             }
         }
         Text(
-            strings.nextAyahFontSizeLabel,
+            strings.quranFontSizeLabel,
             style = MaterialTheme.typography.labelLarge,
             color = labelColor,
             textAlign = TextAlign.Center,
         )
-        FontSizeStepper(nextAyahFontSize, onNextAyahFontSize, nextAyahPreview)
+        FontSizeStepper(quranFontSize, onQuranFontSize, quranPreview)
     }
 }
 
@@ -446,7 +446,7 @@ private fun FontSizeStepper(size: Int, onSize: (Int) -> Unit, preview: String) {
     ) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                IconButton(onClick = { onSize(size - 1) }, enabled = size > Progress.NEXT_AYAH_FONT_MIN) {
+                IconButton(onClick = { onSize(size - 1) }, enabled = size > Progress.QURAN_FONT_MIN) {
                     Icon(HafizIcons.Decrease, contentDescription = strings.decreaseFontSize)
                 }
                 Text(
@@ -454,14 +454,14 @@ private fun FontSizeStepper(size: Int, onSize: (Int) -> Unit, preview: String) {
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                IconButton(onClick = { onSize(size + 1) }, enabled = size < Progress.NEXT_AYAH_FONT_MAX) {
+                IconButton(onClick = { onSize(size + 1) }, enabled = size < Progress.QURAN_FONT_MAX) {
                     Icon(HafizIcons.Increase, contentDescription = strings.increaseFontSize)
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
                 preview,
-                style = nextAyahOptionStyle(size),
+                style = quranTextStyle(size),
                 textAlign = TextAlign.Center,
                 color = scheme.onSurface,
                 modifier = Modifier.fillMaxWidth(),

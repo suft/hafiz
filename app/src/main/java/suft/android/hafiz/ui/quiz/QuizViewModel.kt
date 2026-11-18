@@ -43,7 +43,7 @@ data class QuizUiState(
     val previousBest: Int = 0,
     val reciter: Reciter = Reciters.default,
     val autoPlay: Boolean = true,
-    val nextAyahFontSize: Int = Progress.NEXT_AYAH_FONT_MIN,
+    val quranFontSize: Int = Progress.QURAN_FONT_DEFAULT,
     val mode: GameMode = GameMode.Regular,
     /** Wrong answers, correct streak and its best in the current game. */
     val wrong: Int = 0,
@@ -103,7 +103,7 @@ class QuizViewModel(
                 it.copy(
                     reciter = Reciters.byFolder(saved.reciterFolder),
                     autoPlay = saved.autoPlay,
-                    nextAyahFontSize = saved.nextAyahFontSize,
+                    quranFontSize = saved.quranFontSize,
                     previousBest = if (mode.endless) saved.runBest(mode, level.id) else saved.best(level.id),
                 )
             }

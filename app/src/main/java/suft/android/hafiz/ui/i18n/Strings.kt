@@ -57,7 +57,7 @@ interface Strings {
     val settings: String
     val mushafEditionLabel: String
     fun mushafEditionName(edition: MushafEdition): String
-    val nextAyahFontSizeLabel: String
+    val quranFontSizeLabel: String
     val decreaseFontSize: String
     val increaseFontSize: String
     val credits: String
