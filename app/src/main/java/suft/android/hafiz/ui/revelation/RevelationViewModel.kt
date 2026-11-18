@@ -58,12 +58,21 @@ class RevelationViewModel(
         }
     }
 
+    private var correctDelayMs = CORRECT_DELAY_MS
+    private var wrongDelayMs = WRONG_DELAY_MS
+
+    /** The feedback times, stretched for users with an accessibility timeout; a timer already running keeps its time. */
+    fun setFeedbackDelays(correctMs: Long, wrongMs: Long) {
+        correctDelayMs = correctMs
+        wrongDelayMs = wrongMs
+    }
+
     fun select(place: RevelationPlace) {
         val s = _state.value
         if (s.answered || s.finished) return
         val correct = place == s.question.place
         _state.update { it.copy(selected = place, score = if (correct) it.score + 1 else it.score) }
-        scheduleAdvance(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)
+        scheduleAdvance(if (correct) correctDelayMs else wrongDelayMs)
     }
 
     /** Skip the remaining feedback delay. */
@@ -157,8 +166,8 @@ class RevelationViewModel(
         if (!s.finished && s.answered && s.current == s.total - 1) finish()
     }
 
-    private companion object {
-        const val CORRECT_DELAY_MS = 1_200L
-        const val WRONG_DELAY_MS = 2_200L
+    internal companion object {
+        internal const val CORRECT_DELAY_MS = 1_200L
+        internal const val WRONG_DELAY_MS = 2_200L
     }
 }

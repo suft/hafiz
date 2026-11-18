@@ -85,16 +85,16 @@ def validate(edition, where, refs):
     if set(where) != set(refs):
         missing, extra = sorted(set(refs) - set(where)), sorted(set(where) - set(refs))
         sys.exit(f"{edition}: ayah set differs from Tanzil: missing {missing[:5]}, unexpected {extra[:5]}")
-    previous = 0
+    previous = (0, 0)
     for ref in refs:
         page, line = where[ref]
         if not (isinstance(page, int) and isinstance(line, int)):
             sys.exit(f"{edition} {ref}: page {page!r}, line {line!r} is not a number")
         if not 1 <= page <= PAGES or not 1 <= line <= LINES:
             sys.exit(f"{edition} {ref}: page {page}, line {line} out of range")
-        if page < previous:
-            sys.exit(f"{edition} {ref}: page {page} is before the previous ayah's page {previous}")
-        previous = page
+        if (page, line) < previous:
+            sys.exit(f"{edition} {ref}: page {page} line {line} is before the previous ayah's {previous}")
+        previous = (page, line)
 
 
 def main():
@@ -120,7 +120,9 @@ def main():
     for edition, (print_, fields) in EDITIONS.items():
         path = out_dir / f"mushaf_layout_{edition}.txt"
         body = "".join(f"{ref} {where[edition][ref][0]} {where[edition][ref][1]}\n" for ref in refs)
-        path.write_text(HEADER.format(print=print_, fields=fields) + body, encoding="utf-8")
+        tmp = path.with_suffix(".txt.tmp")
+        tmp.write_text(HEADER.format(print=print_, fields=fields) + body, encoding="utf-8", newline="\n")
+        tmp.replace(path)
         cells = Counter((page % 2 == 1, (line - 1) // 5) for page, line in where[edition].values() if page > 2)
         print(f"wrote {len(refs)} ayahs to {path}")
         for right in (True, False):

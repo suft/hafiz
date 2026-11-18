@@ -33,6 +33,7 @@ import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.testing.TestData
 import suft.android.hafiz.testing.testContainer
 import suft.android.hafiz.ui.i18n.ArabicStrings
+import suft.android.hafiz.ui.i18n.EnglishStrings
 import suft.android.hafiz.ui.theme.HafizTheme
 
 @RunWith(RobolectricTestRunner::class)
@@ -107,5 +108,6 @@ class QuizLifecycleTest {
             nodes.isNotEmpty() && nodes[0].config.getOrElse(SemanticsProperties.Text) { emptyList() }
                 .joinToString().any { it in 'A'..'Z' || it in 'a'..'z' }
         }
+        rule.onNodeWithText(EnglishStrings.questionProgress(1, 20)).assertIsDisplayed()
     }
 }

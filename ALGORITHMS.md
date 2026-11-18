@@ -5,7 +5,8 @@ Regular and Survival build options the same way; they differ only in how the gam
 mistake), so they share each diagram below. Mutashabihat differs in the generator itself (`trapMode`), so it has its own.
 
 Topic overlap comes from `domain/ThemeIndex.kt` (BM25 over the bundled Tanzil text). Words are folded (marks dropped,
-alef/ya/ta marbuta/hamza-seat variants unified); a leading و or ف is dropped only when the rest is itself a word of the
+alef/ya/ta marbuta/hamza-seat variants unified); a leading و or ف is dropped only when the word is longer than 3 letters
+and the rest is itself a word of the
 Quran, then a leading ال/لل/بال/كال/فال/وال. Mutashabihat now always plays the whole Quran, so its "no level filter" step
 excludes nothing.
 
@@ -34,7 +35,7 @@ flowchart TD
     I -- "no: Regular / Survival" --> K["Keep every prompt"]
     J --> L["Shuffled deck: each prompt once, then reshuffle"]
     K --> L
-    L --> M["Skip prompts among the last 19 dealt (practice round: last questionsPerRound - 1; only the last one if the pool has no more prompts than that)"]
+    L --> M["Skip prompts among the last 19 dealt (practice round: last questionsPerRound - 1); only the last one when the pool has no more prompts than a round (20, or questionsPerRound in practice)"]
     M --> N["Next prompt"]
 ```
 

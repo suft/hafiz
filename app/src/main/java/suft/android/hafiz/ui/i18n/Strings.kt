@@ -12,6 +12,8 @@ interface Strings {
 
     fun number(value: Int): String = language.number(value)
 
+    fun fraction(part: Int, whole: Int): String = "${number(part)} / ${number(whole)}"
+
     fun percent(value: Int): String
 
     val appName: String

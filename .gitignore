@@ -33,6 +33,7 @@ keystore.properties
 .env.*
 !.env.example
 google-services.json
+*service-account*.json
 
 # Local audit report (AUDIT.md + audit/)
 /AUDIT.md

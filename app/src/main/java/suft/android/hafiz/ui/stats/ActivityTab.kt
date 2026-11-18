@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,7 +55,13 @@ private class LevelRound(override val record: RoundRecord, val level: Level, val
 private class RevelationRound(override val record: RoundRecord) : ResolvedRound
 
 @Composable
-internal fun ActivityTab(progress: Progress, quran: Quran, today: Long, bottomPadding: Dp) {
+internal fun ActivityTab(
+    progress: Progress,
+    quran: Quran,
+    today: Long,
+    bottomPadding: Dp,
+    listState: LazyListState = rememberLazyListState(),
+) {
     val strings = LocalStrings.current
     val rounds = remember(progress.recentRounds) {
         progress.recentRounds.mapNotNull { r ->
@@ -67,6 +76,7 @@ internal fun ActivityTab(progress: Progress, quran: Quran, today: Long, bottomPa
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = tabContentPadding(bottomPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -194,7 +204,12 @@ private fun ScoreTrendChart(rounds: List<LevelRound>) {
             points.forEachIndexed { i, p ->
                 val round = rounds[i]
                 val mastered = round.record.score >= round.level.style.masteryFor(round.record.total)
-                drawCircle(if (mastered) quizColors.correct else scheme.secondary, radius = 4.dp.toPx(), center = p)
+                // Not told by colour alone: mastered rounds are filled dots, the others rings.
+                if (mastered) {
+                    drawCircle(quizColors.correct, radius = 4.dp.toPx(), center = p)
+                } else {
+                    drawCircle(scheme.secondary, radius = 4.dp.toPx(), center = p, style = Stroke(2.dp.toPx()))
+                }
             }
         }
         FlowRow(
@@ -202,8 +217,8 @@ private fun ScoreTrendChart(rounds: List<LevelRound>) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            LegendEntry(quizColors.correct, strings.mastered)
-            LegendEntry(scheme.secondary, strings.notMastered)
+            LegendEntry(quizColors.correct, strings.mastered, LegendMarker.Dot)
+            LegendEntry(scheme.secondary, strings.notMastered, LegendMarker.Ring)
         }
     }
 }
@@ -228,14 +243,14 @@ private fun RoundRow(round: ResolvedRound, today: Long) {
                 scoreColor = MaterialTheme.colorScheme.primary
             } else {
                 subtitle = "${strings.styleTitle(level.style)} · $daysAgo"
-                scoreText = "${strings.number(record.score)} / ${strings.number(record.total)}"
+                scoreText = strings.fraction(record.score, record.total)
                 scoreColor = if (record.score >= level.style.masteryFor(record.total)) quizColors.correct else quizColors.wrong
             }
         }
         is RevelationRound -> {
             title = strings.revelationTitle
             subtitle = daysAgo
-            scoreText = "${strings.number(record.score)} / ${strings.number(record.total)}"
+            scoreText = strings.fraction(record.score, record.total)
             scoreColor = if (record.score >= RevelationQuiz.GOOD_SCORE) quizColors.correct else quizColors.wrong
         }
     }

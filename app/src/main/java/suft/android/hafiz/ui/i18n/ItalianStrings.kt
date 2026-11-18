@@ -8,7 +8,7 @@ import suft.android.hafiz.domain.MushafEdition
 object ItalianStrings : Strings {
     override val language = AppLanguage.Italian
 
-    override fun percent(value: Int) = "$value%"
+    override fun percent(value: Int) = "${number(value)}%"
 
     override val appName = "Hafiz"
     override val back = "Indietro"
@@ -41,21 +41,21 @@ object ItalianStrings : Strings {
 
     override val chooseStyle = "Scegli un tipo di domanda"
     override val best = "record"
-    override fun questionNumber(n: Int) = "Domanda $n"
-    override fun livesLeft(n: Int) = "Vite rimaste: $n"
+    override fun questionNumber(n: Int) = "Domanda ${number(n)}"
+    override fun livesLeft(n: Int) = "Vite rimaste: ${number(n)}"
     override val gameOver = "Partita finita"
-    override fun survivalResult(score: Int) = "Risposte esatte di fila: $score"
+    override fun survivalResult(score: Int) = "Risposte esatte di fila: ${number(score)}"
     override fun livesResult(score: Int, answered: Int) =
-        "$score ${if (score == 1) "esatta" else "esatte"} su ${questionsCount(answered)}"
-    override fun longestStreak(n: Int) = "Serie più lunga: $n"
-    override fun bestScore(n: Int) = "Punteggio migliore: $n"
-    override fun gamesPlayed(n: Int) = "Partite giocate: $n"
-    override fun averageScore(n: Int) = "Punteggio medio: $n"
+        "${number(score)} ${if (score == 1) "esatta" else "esatte"} su ${questionsCount(answered)}"
+    override fun longestStreak(n: Int) = "Serie più lunga: ${number(n)}"
+    override fun bestScore(n: Int) = "Punteggio migliore: ${number(n)}"
+    override fun gamesPlayed(n: Int) = "Partite giocate: ${number(n)}"
+    override fun averageScore(n: Int) = "Punteggio medio: ${number(n)}"
     override val noGamesYet = "Ancora nessuna partita"
     override fun shareRunText(score: Int, levelName: String, modeTitle: String, styleTitle: String) =
-        "Ho totalizzato $score in modalità $modeTitle al livello «$levelName» nel quiz sul Corano «$appName – $styleTitle»"
+        "Ho totalizzato ${number(score)} in modalità $modeTitle al livello «$levelName» nel quiz sul Corano «$appName – $styleTitle»"
 
-    override val mastered = "superato"
+    override val mastered = "padroneggiato"
     override val statistics = "Statistiche"
     override val statisticsHint = "Scopri quali sure hanno bisogno di ripasso"
     override val play = "Gioca"
@@ -75,8 +75,8 @@ object ItalianStrings : Strings {
     override val guideStats = "Le statistiche mostrano la tua precisione e le sure da ripassare; da lì puoi iniziare un round di ripasso per una singola sura."
     override val guideSettings
         get() = "L’ingranaggio in alto nel menu principale cambia la lingua dell’app e il mushaf usato da " +
-            "${styleTitle(GameStyle.AyahPosition)}: la ${mushafEditionName(MushafEdition.V1)}, predefinita, o la " +
-            "${mushafEditionName(MushafEdition.V2)}. Alcuni versetti iniziano in un punto diverso in ciascuna edizione; " +
+            "${styleTitle(GameStyle.AyahPosition)}: la ${mushafEditionName(MushafEdition.V1).replaceFirstChar { it.lowercase() }}, predefinita, o la " +
+            "${mushafEditionName(MushafEdition.V2).replaceFirstChar { it.lowercase() }}. Alcuni versetti iniziano in un punto diverso in ciascuna edizione; " +
             "i punteggi sono condivisi da entrambe." +
             " Regola anche la dimensione del testo del Corano nelle domande e nelle risposte."
     override val guideRevelationSource =
@@ -116,12 +116,12 @@ object ItalianStrings : Strings {
     override val creditsIconsLicence = "Licenza MIT"
     override val opensInBrowser = "Si apre nel browser"
     override fun versionLabel(version: String) = "Versione $version"
-    override fun totalPoints(points: Int) = "Punti totali: $points"
-    override fun masteredCount(mastered: Int, total: Int) = "$mastered su $total superati"
+    override fun totalPoints(points: Int) = "Punti totali: ${number(points)}"
+    override fun masteredCount(mastered: Int, total: Int) = "${number(mastered)} su ${number(total)} padroneggiati"
     override val start = "Inizia"
-    override fun questionProgress(current: Int, total: Int) = "Domanda $current di $total"
+    override fun questionProgress(current: Int, total: Int) = "Domanda ${number(current)} di ${number(total)}"
     override val next = "Avanti"
-    override fun points(score: Int) = "Punti: $score"
+    override fun points(score: Int) = "Punti: ${number(score)}"
     override val whichSurah = "Di quale sura è questo versetto?"
     override val whatIsNextAyah = "Qual è il versetto successivo?"
     override val whereIsAyah = "Dove inizia questo versetto nel mushaf?"
@@ -134,17 +134,17 @@ object ItalianStrings : Strings {
     override val wrongAnswer = "Risposta sbagliata"
     override val resultTitle = "Risultato"
     override val perfectScore = "Masha'Allah! Punteggio perfetto"
-    override val levelMastered = "Bravo! Hai superato questo livello"
+    override val levelMastered = "Bravo! Hai padroneggiato questo livello"
     override val keepReviewing = "Bene, continua a ripassare per superarlo"
     override val needsReview = "Questo livello ha bisogno di più ripasso"
     override val surahReviewMastered = "Bravo! Conosci bene questa sura"
     override val surahNeedsReview = "Questa sura ha bisogno di più ripasso"
-    override fun newRecord(previous: Int) = "Nuovo record! (precedente: $previous)"
+    override fun newRecord(previous: Int) = "Nuovo record! (precedente: ${number(previous)})"
     override val shareResult = "Condividi il risultato"
     override val retry = "Riprova"
     override val mainMenu = "Menu principale"
     override fun shareScoreText(score: Int, total: Int, levelName: String, styleTitle: String) =
-        "Ho totalizzato $score su $total al livello «$levelName» nel quiz sul Corano «$appName – $styleTitle»"
+        "Ho totalizzato ${number(score)} su ${number(total)} al livello «$levelName» nel quiz sul Corano «$appName – $styleTitle»"
 
     override val playbackFailed = "Impossibile caricare la recitazione. Controlla la connessione a internet."
     override val playbackFailedAutoPlayOff =
@@ -161,18 +161,18 @@ object ItalianStrings : Strings {
     override val noMistakes = "Masha'Allah! Nessun errore finora."
     override val surahsToReview = "Sure da ripassare"
     override val accuracy = "Precisione"
-    override fun correctAnswers(n: Int) = "Risposte esatte: $n"
-    override fun wrongAnswers(n: Int) = "Risposte sbagliate: $n"
-    override fun rankedSurah(rank: Int, name: String) = "$rank. Sura $name"
+    override fun correctAnswers(n: Int) = "Risposte esatte: ${number(n)}"
+    override fun wrongAnswers(n: Int) = "Risposte sbagliate: ${number(n)}"
+    override fun rankedSurah(rank: Int, name: String) = "${number(rank)}. Sura $name"
     override fun surahCounts(correct: Int, wrong: Int) =
-        "$correct ${if (correct == 1) "esatta" else "esatte"} · $wrong ${if (wrong == 1) "sbagliata" else "sbagliate"}"
+        "${number(correct)} ${if (correct == 1) "esatta" else "esatte"} · ${number(wrong)} ${if (wrong == 1) "sbagliata" else "sbagliate"}"
     override val tabOverview = "Panoramica"
     override val tabSurahs = "Sure"
     override val tabActivity = "Attività"
     override val noAnswersYet = "Ancora nessuna risposta"
     override val styleAccuracySinceUpdate = "La precisione per tipo conta le risposte date dopo questo aggiornamento; quelle precedenti sono solo nella precisione complessiva."
     override val surahMap = "Mappa delle sure"
-    override fun surahsPractised(n: Int, total: Int) = "$n su $total sure esercitate"
+    override fun surahsPractised(n: Int, total: Int) = "${number(n)} su ${number(total)} sure esercitate"
     override val tierNotPractised = "Non esercitata"
     override val tierWeak = "Da ripassare"
     override val tierFair = "Buona"
@@ -192,14 +192,14 @@ object ItalianStrings : Strings {
     override fun daysAgo(days: Int) = when (days) {
         0 -> "Oggi"
         1 -> "Ieri"
-        else -> "$days giorni fa"
+        else -> "${number(days)} giorni fa"
     }
     override fun questionsCount(n: Int) = if (n == 1) "${number(n)} domanda" else "${number(n)} domande"
     override fun surahCell(name: String, tier: String, percent: Int?) =
         "Sura $name, $tier" + (percent?.let { ", ${percent(it)}" } ?: "")
     override fun scoreTrendDescription(first: Int, last: Int) =
         "Andamento del punteggio: da ${percent(first)} nel round più vecchio a ${percent(last)} in quello più recente"
-    override val notMastered = "non superato"
+    override val notMastered = "non padroneggiato"
     override val levelsList = "Livelli"
     override val revelationTitle = "Meccana o Medinese"
     override val revelationSubtitle = "Cinque sure: indica se ciascuna è stata rivelata alla Mecca o a Medina"

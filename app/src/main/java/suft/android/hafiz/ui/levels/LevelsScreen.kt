@@ -214,7 +214,7 @@ private fun LevelRow(level: Level, best: Int, endless: Boolean, onClick: () -> U
             }
             Text(
                 if (!endless) {
-                    "${strings.number(best)}/${strings.number(questions)}"
+                    strings.fraction(best, questions)
                 } else if (best > 0) {
                     strings.number(best)
                 } else {

@@ -68,7 +68,10 @@ def listing(folder):
             request = urllib.request.Request(BASE_URL.format(folder), headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
                 html = response.read().decode("utf-8", "replace")
-            return {stem: int(size) for stem, size in FILE.findall(html)}
+            files = {stem: int(size) for stem, size in FILE.findall(html)}
+            if files:
+                return files
+            last = RuntimeError("listing parsed to zero files")  # an error page served with 200; retry like a 5xx
         except urllib.error.HTTPError as e:
             if e.code < 500:
                 raise FolderMissing(f"{folder}: HTTP {e.code}") from e
@@ -91,7 +94,7 @@ def main():
             print(f"FAIL {e}")
             continue
         except ConnectionError as e:
-            print(f"network error: {e}", file=sys.stderr)
+            print(f"cannot read listing: {e}", file=sys.stderr)
             return 2
         missing = sorted(expected - found.keys())
         tiny = sorted(s for s, size in found.items() if s in expected and size < MIN_BYTES)

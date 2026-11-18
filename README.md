@@ -80,7 +80,7 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `play-upload [track]` | Build the release `.aab` and upload it to a Play track (default `internal`) with `changelogs/<versionCode>.txt` as release notes; `--dry-run` checks it without publishing (needs [gplay](https://gplay.sh) credentials) |
 | `play-metadata` | Validate the store listing and graphics in `fastlane/metadata/android` and diff them against Play; `--confirm` publishes them (needs gplay credentials) |
 | `store-graphics` | Play Store icon and feature graphic → `fastlane/metadata/android/{en-US,ar}/images/` (ImageMagick 7) |
-| `screenshots` | Play/README screenshots (13 Arabic, 13 English, 1080×1920: menu, questions, statistics, load screen, credits, settings, game modes, result, how to play, levels) on a headless emulator → `fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/` (python3, KVM; first run downloads the emulator) |
+| `screenshots` | Screenshots (13 Arabic, 13 English, 1080×1920) on a headless emulator: 8 per locale (menu, questions, statistics, game modes, result) → `fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/` (uploaded to Play), plus 5 extras (load screen, credits, settings, how to play, levels) → `fastlane/screenshots-extra/{ar,en-US}/` (not uploaded) (python3, KVM; first run downloads the emulator) |
 | `keystore` | Create `release.jks` + `keystore.properties` for release signing |
 | `mutashabihat` | Regenerate `assets/mutashabihat.txt` from Aswaatul Qurraa (python3) and merge the supplement |
 | `mushaf-layout` | Regenerate `assets/mushaf_layout_v1.txt` and `mushaf_layout_v2.txt` (the page and line of every ayah in the 1405H and 1421H Madinah mushaf prints) from quran.com (python3) |
@@ -91,7 +91,7 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `install`, `run`, `logcat` | Install on a device via adb, launch it, follow its logs |
 | `clean` | Delete build outputs |
 
-**Release signing.** A release build needs a real key: run `mise run keystore` once (then back up `release.jks` and its password; both files are git-ignored), or set `HAFIZ_KEYSTORE_FILE`, `HAFIZ_KEYSTORE_PASSWORD`, `HAFIZ_KEY_ALIAS` and `HAFIZ_KEY_PASSWORD`. Without one, `assembleRelease` stops with an explanation instead of silently signing with the public debug key. For a local test build only, set `HAFIZ_ALLOW_DEBUG_SIGNING=1` (CI's build workflow does); never distribute such an APK. Pushing a `v<versionName>` tag runs `.github/workflows/release.yml`, which signs with the `HAFIZ_KEYSTORE_BASE64`/`HAFIZ_KEY*` repository secrets and attaches the APK and AAB to a GitHub Release.
+**Release signing.** A release build needs a real key: run `mise run keystore` once (then back up `release.jks` and its password; both files are git-ignored), or set `HAFIZ_KEYSTORE_FILE`, `HAFIZ_KEYSTORE_PASSWORD`, `HAFIZ_KEY_ALIAS` and `HAFIZ_KEY_PASSWORD`. Without one, `assembleRelease` stops with an explanation instead of silently signing with the public debug key. For a local test build only, set `HAFIZ_ALLOW_DEBUG_SIGNING=1` (CI's build workflow does); never distribute such an APK. Pushing a `v<versionName>` tag runs `.github/workflows/release.yml`, which first checks that the tagged commit is on `main`, then signs with the `HAFIZ_KEYSTORE_BASE64`/`HAFIZ_KEY*` repository secrets and attaches the APK and AAB to a GitHub Release.
 
 **Debug build.** It uses the package name `suft.android.hafiz.debug`, so it installs alongside the release build.
 
@@ -126,8 +126,8 @@ tools/screenshots.py             captures the Play/README screenshots on an emul
 .gplay/config.json               pins the Play package (suft.android.hafiz) for gplay
 docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
-app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest)
-                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, NavigationTest, SurahsTabTest); all run in `mise run test`
+app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest, RecitersTest)
+                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, NavigationTest, SurahsTabTest, TodayTest); all run in `mise run test`
 ```
 
 ### Versions

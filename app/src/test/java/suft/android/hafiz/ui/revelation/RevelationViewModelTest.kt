@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -84,5 +85,28 @@ class RevelationViewModelTest {
         vm.setForeground(true)
         ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
         idleMainUntil { vm.state.value.current == 1 }
+    }
+
+    @Test
+    fun feedbackDelaysCanBeStretched() {
+        val container = testContainer(tmp)
+        val (_, vm) = start(container)
+        vm.setForeground(true)
+        vm.setFeedbackDelays(5_000, 5_000)
+
+        vm.select(vm.state.value.question.place)
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
+        assertEquals(0, vm.state.value.current)
+
+        ShadowLooper.idleMainLooper(4, TimeUnit.SECONDS)
+        idleMainUntil { vm.state.value.current == 1 }
+    }
+
+    @Test
+    fun storedBestIsLoaded() {
+        val container = testContainer(tmp)
+        runBlocking { container.progress.recordRevelationGame(3, 5) }
+        val (_, vm) = start(container)
+        idleMainUntil { vm.state.value.previousBest == 3 }
     }
 }

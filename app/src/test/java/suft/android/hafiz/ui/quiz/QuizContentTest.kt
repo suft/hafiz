@@ -68,10 +68,15 @@ class QuizContentTest {
     private val quran = TestData.quran
 
     /** Ayat al-Kursi (2:255) on the whole-Quran level of [style]. */
-    private fun state(style: GameStyle, selected: Int? = null, finished: Boolean = false): QuizUiState {
+    private fun state(
+        style: GameStyle,
+        selected: Int? = null,
+        finished: Boolean = false,
+        language: AppLanguage = AppLanguage.Arabic,
+    ): QuizUiState {
         val level = Levels.forStyle(style, quran).first { it.surahRange == 0..113 && !it.openings }
         val ayah = quran.surahs[1].firstAyah + 254
-        val question = QuestionGenerator(quran, level, AppLanguage.Arabic, Random(1), layout = TestData.mushafLayout())
+        val question = QuestionGenerator(quran, level, language, Random(1), layout = TestData.mushafLayout())
             .questionFor(ayah..ayah)
         return QuizUiState(
             level = level,
@@ -85,9 +90,9 @@ class QuizContentTest {
 
     private var backs = 0
 
-    private fun show(state: QuizUiState, size: DpSize? = null, fontScale: Float? = null) {
+    private fun show(state: QuizUiState, size: DpSize? = null, fontScale: Float? = null, language: AppLanguage = AppLanguage.Arabic) {
         rule.setContent {
-            HafizTheme(AppLanguage.Arabic, darkTheme = false) {
+            HafizTheme(language, darkTheme = false) {
                 var override = DeviceConfigurationOverride.Companion.ForcedSize(size ?: DpSize(360.dp, 800.dp))
                 if (fontScale != null) override = override.then(DeviceConfigurationOverride.Companion.FontScale(fontScale))
                 DeviceConfigurationOverride(override) { Content(state) }
@@ -127,6 +132,13 @@ class QuizContentTest {
     }
 
     @Test
+    fun nextAyahFits360x640InEnglish() {
+        val s = state(GameStyle.NextAyah, language = AppLanguage.English)
+        show(s, DpSize(360.dp, 640.dp), language = AppLanguage.English)
+        assertEverythingReachable(s)
+    }
+
+    @Test
     fun nextAyahFitsAtFontScale2() {
         val s = state(GameStyle.NextAyah)
         show(s, DpSize(411.dp, 914.dp), fontScale = 2f)
@@ -141,6 +153,13 @@ class QuizContentTest {
     }
 
     @Test
+    fun guessSurahFits320x568InEnglish() {
+        val s = state(GameStyle.GuessSurah, language = AppLanguage.English)
+        show(s, DpSize(320.dp, 568.dp), language = AppLanguage.English)
+        assertEverythingReachable(s)
+    }
+
+    @Test
     fun positionFits320x568() {
         val s = state(GameStyle.AyahPosition)
         show(s, DpSize(320.dp, 568.dp))
@@ -150,6 +169,14 @@ class QuizContentTest {
     @Test
     fun positionPutsTheRightPageOnTheRight() {
         show(state(GameStyle.AyahPosition), DpSize(360.dp, 800.dp))
+        fun bounds(side: PageSide) = rule.onNodeWithTag(QuizTestTags.option(side.ordinal)).getUnclippedBoundsInRoot()
+        assertTrue("right page right of left page", bounds(PageSide.Right).left >= bounds(PageSide.Left).right)
+        assertTrue("same row", bounds(PageSide.Right).top == bounds(PageSide.Left).top)
+    }
+
+    @Test
+    fun positionPutsTheRightPageOnTheRightInEnglish() {
+        show(state(GameStyle.AyahPosition, language = AppLanguage.English), DpSize(360.dp, 800.dp), language = AppLanguage.English)
         fun bounds(side: PageSide) = rule.onNodeWithTag(QuizTestTags.option(side.ordinal)).getUnclippedBoundsInRoot()
         assertTrue("right page right of left page", bounds(PageSide.Right).left >= bounds(PageSide.Left).right)
         assertTrue("same row", bounds(PageSide.Right).top == bounds(PageSide.Left).top)
@@ -268,6 +295,28 @@ class QuizContentTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag(QuizTestTags.option(0)).assertIsDisplayed()
+    }
+
+    @Test
+    fun headerStaysPutWhenAnsweredAtFontScale2() {
+        val open = state(GameStyle.GuessSurah).copy(mode = GameMode.Survival)
+        var current by mutableStateOf(open)
+        rule.setContent {
+            HafizTheme(AppLanguage.Arabic, darkTheme = false) {
+                val override = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 800.dp))
+                    .then(DeviceConfigurationOverride.FontScale(2f))
+                DeviceConfigurationOverride(override) { Content(current) }
+            }
+        }
+        fun promptTop() = rule.onNodeWithTag(QuizTestTags.PROMPT).getUnclippedBoundsInRoot().top.value
+        val before = promptTop()
+        rule.onNodeWithText(ArabicStrings.next).assertDoesNotExist()
+
+        current = open.copy(selected = open.question!!.correctOption)
+        rule.waitForIdle()
+
+        assertEquals("the prompt moved when Next appeared", before, promptTop())
+        rule.onNodeWithText(ArabicStrings.next).assertIsDisplayed()
     }
 
     @Test

@@ -190,7 +190,7 @@ fun HomeScreen(
             edition = progress.mushafEdition,
             onEdition = { scope.launch { container.progress.setMushafEdition(it) } },
             quranFontSize = progress.quranFontSize,
-            onQuranFontSize = { scope.launch { container.progress.setQuranFontSize(it) } },
+            onQuranFontSizeStep = { delta -> scope.launch { container.progress.adjustQuranFontSize(delta) } },
             quranPreview = quranPreview,
             onClose = { showSettings = false },
         )
@@ -394,7 +394,7 @@ private fun SettingsOverlay(
     edition: MushafEdition,
     onEdition: (MushafEdition) -> Unit,
     quranFontSize: Int,
-    onQuranFontSize: (Int) -> Unit,
+    onQuranFontSizeStep: (Int) -> Unit,
     quranPreview: String,
     onClose: () -> Unit,
 ) {
@@ -431,12 +431,12 @@ private fun SettingsOverlay(
             color = labelColor,
             textAlign = TextAlign.Center,
         )
-        FontSizeStepper(quranFontSize, onQuranFontSize, quranPreview)
+        FontSizeStepper(quranFontSize, onQuranFontSizeStep, quranPreview)
     }
 }
 
 @Composable
-private fun FontSizeStepper(size: Int, onSize: (Int) -> Unit, preview: String) {
+private fun FontSizeStepper(size: Int, onStep: (Int) -> Unit, preview: String) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -446,7 +446,7 @@ private fun FontSizeStepper(size: Int, onSize: (Int) -> Unit, preview: String) {
     ) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                IconButton(onClick = { onSize(size - 1) }, enabled = size > Progress.QURAN_FONT_MIN) {
+                IconButton(onClick = { onStep(-1) }, enabled = size > Progress.QURAN_FONT_MIN) {
                     Icon(HafizIcons.Decrease, contentDescription = strings.decreaseFontSize)
                 }
                 Text(
@@ -454,7 +454,7 @@ private fun FontSizeStepper(size: Int, onSize: (Int) -> Unit, preview: String) {
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                IconButton(onClick = { onSize(size + 1) }, enabled = size < Progress.QURAN_FONT_MAX) {
+                IconButton(onClick = { onStep(+1) }, enabled = size < Progress.QURAN_FONT_MAX) {
                     Icon(HafizIcons.Increase, contentDescription = strings.increaseFontSize)
                 }
             }

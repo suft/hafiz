@@ -25,6 +25,8 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Level
 import suft.android.hafiz.domain.Question
 import suft.android.hafiz.domain.QuestionGenerator
+import suft.android.hafiz.domain.MushafLayout
+import suft.android.hafiz.domain.Mutashabihat
 import suft.android.hafiz.domain.Quran
 
 /** Why a recitation could not be played; the screen turns it into a message. */
@@ -60,14 +62,17 @@ data class QuizUiState(
 
 class QuizViewModel(
     private val container: AppContainer,
-    quran: Quran,
+    private val quran: Quran,
     private val level: Level,
     private val mode: GameMode,
-    language: AppLanguage,
+    initialLanguage: AppLanguage,
 ) : ViewModel() {
 
     private val repo = container.progress
+    private var language = initialLanguage
     private lateinit var generator: QuestionGenerator
+    private lateinit var similar: Mutashabihat
+    private lateinit var layout: MushafLayout
 
     private val player = RecitationPlayer(
         context = container.appContext,
@@ -96,29 +101,43 @@ class QuizViewModel(
     /** Off with a screen reader: the answer stays on screen until the user taps "Next". */
     private var autoAdvance = true
 
-    init {
-        viewModelScope.launch {
-            val saved = repo.progress.first()
-            _state.update {
-                it.copy(
-                    reciter = Reciters.byFolder(saved.reciterFolder),
-                    autoPlay = saved.autoPlay,
-                    quranFontSize = saved.quranFontSize,
-                    previousBest = if (mode.endless) saved.runBest(mode, level.id) else saved.best(level.id),
-                )
-            }
-            val similar = container.mutashabihat.filterNotNull().first()
-            val layout = container.mushafLayouts.filterNotNull().first().getValue(saved.mushafEdition)
-            // Mutashabihat levels weigh thousands of prompts; build the pool and the first question off the main thread.
-            generator = withContext(Dispatchers.Default) {
-                QuestionGenerator(quran, level, language, mutashabihat = similar, trapMode = mode.trapOptions, layout = layout)
-                    .also { upcoming = it.next() }
-            }
-            showNextQuestion()
+    private var correctDelayMs = CORRECT_DELAY_MS
+    private var wrongDelayMs = WRONG_DELAY_MS
+
+    /** The feedback times, stretched for users with an accessibility timeout; a timer already running keeps its time. */
+    fun setFeedbackDelays(correctMs: Long, wrongMs: Long) {
+        correctDelayMs = correctMs
+        wrongDelayMs = wrongMs
+    }
+
+    private var languageJob: Job? = null
+
+    private val setup: Job = viewModelScope.launch {
+        val saved = repo.progress.first()
+        _state.update {
+            it.copy(
+                reciter = Reciters.byFolder(saved.reciterFolder),
+                autoPlay = saved.autoPlay,
+                quranFontSize = saved.quranFontSize,
+                previousBest = if (mode.endless) saved.runBest(mode, level.id) else saved.best(level.id),
+            )
         }
+        similar = container.mutashabihat.filterNotNull().first()
+        layout = container.mushafLayouts.filterNotNull().first().getValue(saved.mushafEdition)
+        generator = newGenerator(language)
+        showNextQuestion()
+    }
+
+    init {
         viewModelScope.launch {
             player.errors.collect { onPlaybackError() }
         }
+    }
+
+    // Mutashabihat levels weigh thousands of prompts; build the pool and the first question off the main thread.
+    private suspend fun newGenerator(lang: AppLanguage) = withContext(Dispatchers.Default) {
+        QuestionGenerator(quran, level, lang, mutashabihat = similar, trapMode = mode.trapOptions, layout = layout)
+            .also { upcoming = it.next() }
     }
 
     // ---------------------------------------------------------------- answering
@@ -144,7 +163,7 @@ class QuizViewModel(
         // The best score is kept as it grows, so a game that ends by the process dying still counts.
         if (correct && !level.practice) persistBest()
 
-        scheduleAdvance(if (correct) CORRECT_DELAY_MS else WRONG_DELAY_MS)
+        scheduleAdvance(if (correct) correctDelayMs else wrongDelayMs)
     }
 
     /** Skip the remaining feedback animation. */
@@ -235,6 +254,41 @@ class QuizViewModel(
         showNextQuestion()
     }
 
+    /**
+     * The app language changed under a running round (a per-app language change from system settings does not
+     * recreate the activity): the abandoned round is recorded as any exit would, and a fresh one starts in the new
+     * language on this same ViewModel, so the player and the screen-reader setting carry over.
+     */
+    fun setLanguage(new: AppLanguage) {
+        if (new == language) return
+        language = new
+        languageJob?.cancel()
+        languageJob = viewModelScope.launch {
+            setup.join()
+            abandonRound()
+            advanceJob?.cancel()
+            advancePending = false
+            roundRecorded = false
+            player.stop()
+            val best = maxOf(_state.value.previousBest, _state.value.score)
+            _state.update {
+                it.copy(
+                    number = 0,
+                    score = 0,
+                    wrong = 0,
+                    streak = 0,
+                    bestStreak = 0,
+                    selected = null,
+                    finished = false,
+                    previousBest = best,
+                    question = null,
+                )
+            }
+            generator = newGenerator(new)
+            showNextQuestion()
+        }
+    }
+
     private fun recordRound() {
         if (roundRecorded) return
         roundRecorded = true
@@ -297,7 +351,7 @@ class QuizViewModel(
     fun setReciter(reciter: Reciter) {
         if (reciter == _state.value.reciter) return
         _state.update { it.copy(reciter = reciter) }
-        viewModelScope.launch { repo.setReciter(reciter.folder) }
+        container.appScope.launch { repo.setReciter(reciter.folder) }
         player.stop()
         val s = _state.value
         val q = s.question ?: return
@@ -306,7 +360,7 @@ class QuizViewModel(
 
     fun setAutoPlay(enabled: Boolean) {
         _state.update { it.copy(autoPlay = enabled) }
-        viewModelScope.launch { repo.setAutoPlay(enabled) }
+        container.appScope.launch { repo.setAutoPlay(enabled) }
         val q = _state.value.question ?: return
         if (enabled) {
             autoPlay(q)
@@ -337,17 +391,23 @@ class QuizViewModel(
     }
 
     override fun onCleared() {
-        // Leaving mid-round keeps the points earned so far (as the original did). A round whose last answer
-        // was given during the feedback delay still counts as finished — an endless game whose last life went,
-        // or a regular round whose last question was answered.
-        val s = _state.value
-        if (!s.finished && s.answered && mode.isOver(s.number, s.wrong, s.total)) finishRound()
-        else if (s.score > 0) recordRound()
+        abandonRound()
         player.release()
     }
 
-    private companion object {
-        const val CORRECT_DELAY_MS = 1_200L
-        const val WRONG_DELAY_MS = 2_200L
+    /**
+     * Leaving mid-round keeps the points earned so far (as the original did). A round whose last answer
+     * was given during the feedback delay still counts as finished — an endless game whose last life went,
+     * or a regular round whose last question was answered.
+     */
+    private fun abandonRound() {
+        val s = _state.value
+        if (!s.finished && s.answered && mode.isOver(s.number, s.wrong, s.total)) finishRound()
+        else if (s.score > 0) recordRound()
+    }
+
+    internal companion object {
+        internal const val CORRECT_DELAY_MS = 1_200L
+        internal const val WRONG_DELAY_MS = 2_200L
     }
 }

@@ -1,6 +1,7 @@
 package suft.android.hafiz.ui.quiz
 
 import android.content.Context
+import android.os.Build
 import android.content.Intent
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
@@ -66,6 +67,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -136,12 +139,10 @@ fun QuizScreen(
     onMainMenu: () -> Unit,
 ) {
     val strings = LocalStrings.current
-    // A per-app language change from system settings does not recreate the activity (see `MainActivity`), so the key
-    // starts a fresh round labelled in the new language. The previous ViewModel stays halted in this entry's store
-    // until the screen is left, when its `onCleared` records the abandoned round as any exit would.
-    val vm: QuizViewModel = viewModel(key = "quiz-${strings.language.name}") {
-        QuizViewModel(container, quran, level, mode, strings.language)
-    }
+    // A per-app language change from system settings does not recreate the activity (see `MainActivity`); the
+    // ViewModel restarts the round in the new language itself, so the player and the screen-reader setting carry over.
+    val vm: QuizViewModel = viewModel { QuizViewModel(container, quran, level, mode, strings.language) }
+    LaunchedEffect(vm, strings.language) { vm.setLanguage(strings.language) }
     val state by vm.state.collectAsStateWithLifecycle()
     val playback by vm.playback.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -155,6 +156,9 @@ fun QuizScreen(
     }
     val touchExploration = rememberTouchExplorationEnabled()
     LaunchedEffect(touchExploration) { vm.setAutoAdvance(!touchExploration) }
+    val correctDelay = rememberAccessibleTimeout(QuizViewModel.CORRECT_DELAY_MS)
+    val wrongDelay = rememberAccessibleTimeout(QuizViewModel.WRONG_DELAY_MS)
+    LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
     LaunchedEffect(state.playbackError) {
         val error = state.playbackError ?: return@LaunchedEffect
         snackbar.showSnackbar(
@@ -191,6 +195,29 @@ internal fun rememberTouchExplorationEnabled(): Boolean {
         onDispose { manager.removeTouchExplorationStateChangeListener(listener) }
     }
     return enabled
+}
+
+/** [millis] stretched to the user's accessibility "time to take action" (API 29+); unchanged below. */
+@Composable
+internal fun rememberAccessibleTimeout(millis: Long): Long {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager }
+    fun recommended() =
+        if (Build.VERSION.SDK_INT >= 29) {
+            manager.getRecommendedTimeoutMillis(
+                millis.toInt(),
+                AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT,
+            ).toLong()
+        } else {
+            millis
+        }
+    var timeout by remember(manager, millis) { mutableLongStateOf(recommended()) }
+    // The setting is changed in system settings, away from this screen.
+    LifecycleResumeEffect(manager, millis) {
+        timeout = recommended()
+        onPauseOrDispose {}
+    }
+    return timeout
 }
 
 /** Test tags for the quiz body. */
@@ -392,6 +419,7 @@ internal fun HapticFeedback.answer(correct: Boolean) =
 @Composable
 private fun ProgressHeader(state: QuizUiState, onNext: () -> Unit) {
     val strings = LocalStrings.current
+    val largeText = LocalDensity.current.fontScale >= 1.5f
     // The "next" TextButton's 48dp touch target must not grow the row when it appears.
     Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         // Announced politely when the answer is given: the question, then whether it was right.
@@ -410,14 +438,7 @@ private fun ProgressHeader(state: QuizUiState, onNext: () -> Unit) {
                     }
                 },
         )
-        if (state.answered && !state.finished) {
-            TextButton(onClick = onNext) {
-                Text(strings.next)
-                Spacer(Modifier.width(4.dp))
-                // Auto-mirrored: points left (forward) in RTL.
-                Icon(HafizIcons.Forward, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
+        if (!largeText && state.answered && !state.finished) NextButton(onNext)
         if (state.mode.endless) {
             val livesLeft = state.livesLeft.coerceAtLeast(0)
             Row(
@@ -447,6 +468,19 @@ private fun ProgressHeader(state: QuizUiState, onNext: () -> Unit) {
         }
         PointsChip(state.score)
     }
+    if (largeText) {
+        // At large text the row has no room for "Next"; it gets a row of its own. The button is always laid out (but
+        // invisible, inert and hidden from screen readers until an answer is given), so the row keeps its height and
+        // nothing moves when it appears.
+        val visible = state.answered && !state.finished
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+            NextButton(
+                onNext,
+                modifier = if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+                enabled = visible,
+            )
+        }
+    }
     Spacer(Modifier.height(8.dp))
     if (!state.mode.endless) {
         val reduce = rememberReduceMotion()
@@ -457,6 +491,17 @@ private fun ProgressHeader(state: QuizUiState, onNext: () -> Unit) {
             label = "progress",
         )
         RoundedProgressBar(progress = { animated }, height = 8.dp)
+    }
+}
+
+@Composable
+private fun NextButton(onNext: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val strings = LocalStrings.current
+    TextButton(onClick = onNext, modifier = modifier, enabled = enabled) {
+        Text(strings.next)
+        Spacer(Modifier.width(4.dp))
+        // Auto-mirrored: points left (forward) in RTL.
+        Icon(HafizIcons.Forward, contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -883,10 +928,10 @@ private fun ResultDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 val finalScore =
-                    if (endless) strings.number(state.score) else "${strings.number(state.score)} / ${strings.number(state.total)}"
+                    if (endless) strings.number(state.score) else strings.fraction(state.score, state.total)
                 val shownScore = animatedCount(state.score)
                 Text(
-                    if (endless) strings.number(shownScore) else "${strings.number(shownScore)} / ${strings.number(state.total)}",
+                    if (endless) strings.number(shownScore) else strings.fraction(shownScore, state.total),
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.primary,
                     // TalkBack reads the final score, not a number partway through the count-up.

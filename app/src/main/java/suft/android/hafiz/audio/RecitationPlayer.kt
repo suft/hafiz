@@ -14,7 +14,11 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,7 +54,10 @@ class RecitationPlayer(
     private val trimEndMs: Long = 0,
 ) {
     private val player: ExoPlayer = ExoPlayer.Builder(context)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(audioCache.dataSourceFactory))
+        .setMediaSourceFactory(
+            DefaultMediaSourceFactory(audioCache.dataSourceFactory)
+                .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(LOAD_RETRIES)),
+        )
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
@@ -82,6 +89,7 @@ class RecitationPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                trimJob?.cancel()
                 loadedUrls = emptyList()
                 player.stop()
                 player.clearMediaItems()
@@ -154,7 +162,7 @@ class RecitationPlayer(
                 } catch (e: HttpDataSource.InvalidResponseCodeException) {
                     continue // this ayah is missing on the server; the next one may still exist
                 } catch (e: IOException) {
-                    break // offline; the real playback attempt will report it
+                    if (e.isOffline()) break else continue // offline: the real playback attempt will report it
                 } catch (e: InterruptedException) {
                     break
                 }
@@ -215,5 +223,11 @@ class RecitationPlayer(
 
     private companion object {
         const val TRIM_POLL_MS = 100L
+
+        /** One retry of a failed load (the default is three, each backing off, which reads as a hang). */
+        const val LOAD_RETRIES = 1
     }
 }
+
+private fun IOException.isOffline() = generateSequence<Throwable>(this) { it.cause }
+    .any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException }

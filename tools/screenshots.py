@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Captures the Play/README screenshots (13 Arabic, 13 English, 1080x1920) on a headless emulator.
+"""Captures the screenshots (13 Arabic, 13 English, 1080x1920) on a headless emulator.
 
 Boots a dedicated AVD (created on first run), installs dist/Hafiz-debug.apk, seeds the statistics, drives the
-real app through adb + uiautomator and captures with screencap. Output goes to
-fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..13}.png:
+real app through adb + uiautomator and captures with screencap. Eight per language go to
+fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..8}.png (what Play uploads, at most 8):
 
   1 main menu, 2 a Guess the Surah question, 3 a Where's the Ayah? question, 4 Statistics -> Surahs tab,
-  5 the load screen, 6 the Credits overlay, 7 the Settings page scrolled to the Quran text size,
-  8 a Next Ayah question, 9 the game modes, 10 a Makki or Madani question, 11 the Survival game-over result,
-  12 How to play, 13 the levels of Guess the Surah.
+  5 a Next Ayah question, 6 the game modes, 7 a Makki or Madani question, 8 the Survival game-over result.
+
+Five more go to fastlane/screenshots-extra/{ar,en-US}/{1..5}.png (not uploaded):
+
+  1 the load screen, 2 the Credits overlay, 3 the Settings page scrolled to the Quran text size,
+  4 How to play, 5 the levels of Guess the Surah.
 
 Needs KVM, adb/sdkmanager/avdmanager on PATH and ANDROID_HOME set (mise does both). The first run downloads the
 emulator and a system image (about 2 GB) into the SDK. Python 3 standard library only.
@@ -45,6 +48,12 @@ IMAGE_DIR = f"system-images/android-36/google_apis_playstore/{ABI}"
 OUT = {
     "ar": "fastlane/metadata/android/ar/images/phoneScreenshots",
     "en": "fastlane/metadata/android/en-US/images/phoneScreenshots",
+}
+# Not uploaded to Play (it takes at most 8 phone screenshots): extra pictures kept outside the directory `gplay`
+# validates.
+EXTRA = {
+    "ar": "fastlane/screenshots-extra/ar",
+    "en": "fastlane/screenshots-extra/en-US",
 }
 # Must follow ArabicStrings / EnglishStrings in app/src/main/java/suft/android/hafiz/ui/i18n/ArabicStrings.kt / EnglishStrings.kt.
 LABELS = {
@@ -337,19 +346,19 @@ def screencap():
     return png
 
 
-def save(lang, n, png):
-    path = Path(OUT[lang]) / f"{n}.png"
+def save(lang, n, png, extra=False):
+    path = Path((EXTRA if extra else OUT)[lang]) / f"{n}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(png)
     print(f"✓ {path}")
 
 
-def shot(lang, n):
+def shot(lang, n, extra=False):
     time.sleep(1)
-    save(lang, n, screencap())
+    save(lang, n, screencap(), extra)
 
 
-def shot_loading(lang, n):
+def shot_loading(lang, n, extra=False):
     """Cold-starts the app and captures its load screen; retries when the capture came too late."""
     for _ in range(LOAD_ATTEMPTS):
         launch()
@@ -357,7 +366,7 @@ def shot_loading(lang, n):
         time.sleep(LOAD_SETTLE_S)
         png = screencap()
         if time.monotonic() - started <= LOAD_CAPTURE_MAX_S:
-            save(lang, n, png)
+            save(lang, n, png, extra)
             return
     fail(f"could not capture the load screen within {LOAD_CAPTURE_MAX_S} s of launch in {LOAD_ATTEMPTS} attempts")
 
@@ -379,7 +388,7 @@ def play_until_game_over(label):
 def capture(lang):
     label = LABELS[lang]
     seed(lang)
-    shot_loading(lang, 5)
+    shot_loading(lang, 1, extra=True)
     wait_for(label["play"])
     shot(lang, 1)
 
@@ -411,7 +420,7 @@ def capture(lang):
     wait_for(label["play"])
     tap(label["credits"])
     wait_for(label["sources"])
-    shot(lang, 6)
+    shot(lang, 2, extra=True)
 
     launch()
     wait_for(label["play"])
@@ -423,7 +432,7 @@ def capture(lang):
         sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
         time.sleep(0.7)
     wait_for(label["larger"])
-    shot(lang, 7)
+    shot(lang, 3, extra=True)
 
     launch()
     wait_for(label["play"])
@@ -432,16 +441,16 @@ def capture(lang):
     tap(label["next"])
     tap(rid="level.0")
     wait_for(rid="quiz.option.0")  # Next Ayah options can be long enough that the last one is scrolled out of the tree
-    shot(lang, 8)
+    shot(lang, 5)
 
     launch()
     wait_for(label["play"])
     tap(label["play"])
     wait_for(label["survival"])
-    shot(lang, 9)
+    shot(lang, 6)
     tap(label["revelation"])
     wait_for(label["revelation_question"])
-    shot(lang, 10)
+    shot(lang, 7)
 
     launch()
     wait_for(label["play"])
@@ -450,13 +459,13 @@ def capture(lang):
     tap(label["guess"])
     tap(rid="level.0")
     play_until_game_over(label)
-    shot(lang, 11)
+    shot(lang, 8)
 
     launch()
     wait_for(label["play"])
     tap(label["guide"])
     wait_for(label["guide_heading"])
-    shot(lang, 12)
+    shot(lang, 4, extra=True)
 
     launch()
     wait_for(label["play"])
@@ -464,7 +473,7 @@ def capture(lang):
     tap(label["regular"])
     tap(label["guess"])
     wait_for(rid="level.0")
-    shot(lang, 13)
+    shot(lang, 5, extra=True)
 
 
 def main():

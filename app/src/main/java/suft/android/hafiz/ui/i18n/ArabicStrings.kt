@@ -111,7 +111,7 @@ object ArabicStrings : Strings {
     override val creditsIconsLicence = "ترخيص MIT"
     override val opensInBrowser = "يفتح في المتصفح"
     override fun versionLabel(version: String) =
-        "الإصدار ${version.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")}"
+        "الإصدار ${version.map { if (it in '0'..'9') '٠' + (it - '0') else if (it == '.') '٫' else it }.joinToString("")}"
     override fun totalPoints(points: Int) = "مجموع النقاط: ${number(points)}"
     override fun masteredCount(mastered: Int, total: Int) = "${number(mastered)} من ${number(total)} مُتقَنة"
     override val start = "ابدأ"
@@ -169,7 +169,7 @@ object ArabicStrings : Strings {
     override val tierNotPractised = "لم تُختبر"
     override val tierWeak = "تحتاج مراجعة"
     override val tierFair = "جيد"
-    override val tierStrong = "متقنة"
+    override val tierStrong = "قوي"
     override val strongestSurahs = "السور الأقوى"
     override val practice = "تدرّب"
     override val notPractisedYet = "لم تتدرّب على هذه السورة بعد"

@@ -15,8 +15,12 @@ import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -249,6 +253,27 @@ internal object ProgressSerializer : Serializer<Progress> {
             throw CorruptionException("Unreadable progress file", e)
         }
 
+    /**
+     * Reads what can be read of a file [readFrom] rejected: each top-level field that decodes on its own is kept,
+     * the rest fall back to their defaults.
+     */
+    internal fun salvage(bytes: ByteArray): Progress {
+        try {
+            val root = migrateLegacyReciter(json.parseToJsonElement(bytes.decodeToString()).jsonObject)
+            val readable = root.filter { (k, v) ->
+                try {
+                    json.decodeFromJsonElement(Progress.serializer(), JsonObject(mapOf(k to v)))
+                    true
+                } catch (e: IllegalArgumentException) {
+                    false
+                }
+            }
+            return json.decodeFromJsonElement(Progress.serializer(), JsonObject(readable))
+        } catch (e: IllegalArgumentException) {
+            return Progress()
+        }
+    }
+
     /** Older files stored the reciter as an index into a list that has since changed; they store the folder now. */
     private fun migrateLegacyReciter(root: JsonObject): JsonObject {
         val index = (root["reciter"] as? JsonPrimitive)?.intOrNull ?: return root
@@ -274,29 +299,61 @@ internal fun createProgressStore(
     serializer = ProgressSerializer,
     corruptionHandler = ReplaceFileCorruptionHandler { e ->
         keepCorruptCopy(file, e)
-        Progress()
+        salvageFile(file)
     },
     scope = scope,
     produceFile = { file },
 )
 
-/** The handler is about to overwrite the unreadable file with an empty one; keep the bytes for support/recovery. */
+/**
+ * The handler is about to replace the unreadable file with what can be salvaged; keep the bytes for support/recovery.
+ * The newest [MAX_CORRUPT_COPIES] copies are kept.
+ */
 private fun keepCorruptCopy(file: File, cause: CorruptionException) {
-    Log.e(TAG, "The progress file is unreadable; starting empty", cause)
+    Log.e(TAG, "The progress file is unreadable; salvaging what can be read", cause)
     try {
-        file.copyTo(File(file.path + ".corrupt"), overwrite = true)
+        file.copyTo(File(file.path + CORRUPT_INFIX + System.currentTimeMillis()), overwrite = false)
+        val prefix = file.name + CORRUPT_INFIX
+        file.parentFile?.listFiles { _, name -> name.startsWith(prefix) }
+            ?.sortedByDescending { it.name.removePrefix(prefix).toLongOrNull() ?: 0L }
+            ?.drop(MAX_CORRUPT_COPIES)
+            ?.forEach { it.delete() }
     } catch (e: IOException) {
         Log.e(TAG, "Could not keep a copy of the unreadable progress file", e)
     }
 }
 
+private const val CORRUPT_INFIX = ".corrupt-"
+
+private fun salvageFile(file: File): Progress =
+    try {
+        ProgressSerializer.salvage(file.readBytes())
+    } catch (e: IOException) {
+        Progress()
+    }
+
 class ProgressRepository(private val store: DataStore<Progress>) {
 
-    /** An unreadable store (disk error) reads as empty progress rather than crashing the collector. */
-    val progress: Flow<Progress> = store.data.catch { e ->
-        if (e !is IOException) throw e
-        Log.e(TAG, "Could not read the progress file", e)
-        emit(Progress())
+    /**
+     * An unreadable store (disk error) reads as empty progress until a read succeeds, and is retried with a backoff;
+     * it never blanks a value that was already delivered.
+     */
+    val progress: Flow<Progress> = flow {
+        var delivered = false
+        emitAll(
+            store.data
+                .onEach { delivered = true }
+                .retryWhen { e, attempt ->
+                    if (e !is IOException) return@retryWhen false
+                    Log.e(TAG, "Could not read the progress file", e)
+                    if (!delivered) {
+                        delivered = true
+                        emit(Progress())
+                    }
+                    delay(minOf(READ_RETRY_FIRST_MS shl attempt.coerceAtMost(6L).toInt(), READ_RETRY_MAX_MS))
+                    true
+                },
+        )
     }
 
     suspend fun recordAnswer(style: GameStyle, surahIndex: Int, correct: Boolean) {
@@ -343,8 +400,8 @@ class ProgressRepository(private val store: DataStore<Progress>) {
         store.updateData { it.copy(mushafEdition = edition) }
     }
 
-    suspend fun setQuranFontSize(size: Int) {
-        store.updateData { it.withQuranFontSize(size) }
+    suspend fun adjustQuranFontSize(delta: Int) {
+        store.updateData { it.withQuranFontSize(it.quranFontSize + delta) }
     }
 
     suspend fun resetStatistics() {
@@ -353,3 +410,6 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 }
 
 private const val TAG = "ProgressRepository"
+private const val READ_RETRY_FIRST_MS = 1_000L
+private const val READ_RETRY_MAX_MS = 60_000L
+private const val MAX_CORRUPT_COPIES = 3

@@ -11,7 +11,7 @@ plugins {
 // HAFIZ_KEYSTORE_PASSWORD, HAFIZ_KEY_ALIAS and HAFIZ_KEY_PASSWORD instead.
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
+    if (f.exists()) f.reader(Charsets.UTF_8).use { load(it) }
 }
 
 fun signingProp(key: String, env: String): String? =
@@ -20,7 +20,7 @@ fun signingProp(key: String, env: String): String? =
 val releaseStoreFile: File? = signingProp("storeFile", "HAFIZ_KEYSTORE_FILE")?.let { rootProject.file(it) }
 val hasReleaseKeystore = releaseStoreFile?.exists() == true
 
-// Opt-in for builds that are only run locally or in CI (-PallowDebugSigning or HAFIZ_ALLOW_DEBUG_SIGNING=1).
+// Opt-in for builds that are only run locally or in CI (-PallowDebugSigning=true or HAFIZ_ALLOW_DEBUG_SIGNING=1).
 val allowDebugSigning: Boolean = providers.gradleProperty("allowDebugSigning")
     .orElse(providers.environmentVariable("HAFIZ_ALLOW_DEBUG_SIGNING"))
     .map { it == "true" || it == "1" }

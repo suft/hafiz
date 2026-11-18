@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -60,6 +63,7 @@ import suft.android.hafiz.ui.quiz.PointsChip
 import suft.android.hafiz.ui.quiz.TrophyBadge
 import suft.android.hafiz.ui.quiz.answer
 import suft.android.hafiz.ui.quiz.OptionState
+import suft.android.hafiz.ui.quiz.rememberAccessibleTimeout
 import suft.android.hafiz.ui.quiz.rememberTouchExplorationEnabled
 
 /** The Makki-or-Madani game: five surahs, answer where each was revealed. */
@@ -76,18 +80,32 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
     val haptics = LocalHapticFeedback.current
     val touchExploration = rememberTouchExplorationEnabled()
     LaunchedEffect(touchExploration) { vm.setAutoAdvance(!touchExploration) }
+    val correctDelay = rememberAccessibleTimeout(RevelationViewModel.CORRECT_DELAY_MS)
+    val wrongDelay = rememberAccessibleTimeout(RevelationViewModel.WRONG_DELAY_MS)
+    LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
 
     Scaffold(
         containerColor = Color.Transparent,
         topBar = { AppTopBar(title = strings.revelationTitle, onBack = onBack) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        val dir = LocalLayoutDirection.current
+        // The bottom inset goes inside the scrolled column, so the content scrolls under the navigation bar.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(
+                    top = padding.calculateTopPadding(),
+                    start = padding.calculateStartPadding(dir),
+                    end = padding.calculateEndPadding(dir),
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),
             ) {
                 // The "next" TextButton's 48dp touch target must not grow the row when it appears.
                 Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -218,9 +236,9 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(8.dp))
-                    val finalScore = "${strings.number(state.score)} / ${strings.number(state.total)}"
+                    val finalScore = strings.fraction(state.score, state.total)
                     Text(
-                        "${strings.number(animatedCount(state.score))} / ${strings.number(state.total)}",
+                        strings.fraction(animatedCount(state.score), state.total),
                         style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.primary,
                         // TalkBack reads the final score, not a number partway through the count-up.

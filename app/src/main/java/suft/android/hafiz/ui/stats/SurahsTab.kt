@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,10 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +47,7 @@ import suft.android.hafiz.domain.SurahTier
 import suft.android.hafiz.ui.components.RoundedProgressBar
 import suft.android.hafiz.ui.components.hafizCardColors
 import suft.android.hafiz.ui.i18n.LocalStrings
+import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.theme.LocalQuizColors
 
 @Composable
@@ -52,6 +58,7 @@ internal fun SurahsTab(
     onSelect: (Int) -> Unit,
     onPractice: (Int) -> Unit,
     bottomPadding: Dp,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val strings = LocalStrings.current
     val scores = remember(progress) { progress.surahScores() }
@@ -60,6 +67,7 @@ internal fun SurahsTab(
     val strong = remember(progress) { Stats.strongestFirst(scores) }
 
     LazyColumn(
+        state = listState,
         contentPadding = tabContentPadding(bottomPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -126,7 +134,9 @@ internal fun SurahsTab(
     }
 }
 
-private const val MAP_COLUMNS = 10
+private const val MAX_MAP_COLUMNS = 10
+private val MIN_CELL = 48.dp
+private val CELL_GAP = 4.dp
 private val CellShape = RoundedCornerShape(8.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -150,45 +160,55 @@ private fun SurahMap(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (row in (0 until Quran.SURAH_COUNT).chunked(MAP_COLUMNS)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (i in row) {
-                        val name = quran.surahs[i].displayName(strings.language)
-                        val tier = Stats.tier(scores[i])
-                        val tierLabel = when (tier) {
-                            SurahTier.NotPractised -> strings.tierNotPractised
-                            SurahTier.Weak -> strings.tierWeak
-                            SurahTier.Fair -> strings.tierFair
-                            SurahTier.Strong -> strings.tierStrong
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = ((maxWidth + CELL_GAP) / (MIN_CELL + CELL_GAP)).toInt().coerceIn(1, MAX_MAP_COLUMNS)
+            Column(verticalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+                for (row in (0 until Quran.SURAH_COUNT).chunked(columns)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+                        for (i in row) {
+                            val name = quran.surahs[i].displayName(strings.language)
+                            val tier = Stats.tier(scores[i])
+                            val tierLabel = when (tier) {
+                                SurahTier.NotPractised -> strings.tierNotPractised
+                                SurahTier.Weak -> strings.tierWeak
+                                SurahTier.Fair -> strings.tierFair
+                                SurahTier.Strong -> strings.tierStrong
+                            }
+                            // The tier is not told by colour alone: Weak cells are outlined, Strong cells carry a check.
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .then(
+                                        if (selected == i) Modifier.border(2.dp, scheme.primary, CellShape).padding(3.dp) else Modifier,
+                                    )
+                                    .clip(CellShape)
+                                    .background(tierColor(tier))
+                                    .then(if (tier == SurahTier.Weak) Modifier.border(2.dp, quizColors.wrong, CellShape) else Modifier)
+                                    .clickable { onSelect(i) }
+                                    .semantics {
+                                        contentDescription = strings.surahCell(name, tierLabel, scores[i]?.takeIf { it.total > 0 }?.percent)
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    strings.number(i + 1),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onSurface,
+                                )
+                                if (tier == SurahTier.Strong) {
+                                    Icon(
+                                        HafizIcons.Check,
+                                        contentDescription = null,
+                                        tint = quizColors.correct,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(10.dp),
+                                    )
+                                }
+                            }
                         }
-                        val border = if (selected == i) {
-                            Modifier.border(2.dp, scheme.primary, CellShape)
-                        } else {
-                            Modifier
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(CellShape)
-                                .background(tierColor(tier))
-                                .then(border)
-                                .clickable { onSelect(i) }
-                                .semantics {
-                                    contentDescription = strings.surahCell(name, tierLabel, scores[i]?.takeIf { it.total > 0 }?.percent)
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                strings.number(i + 1),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurface,
-                            )
-                        }
+                        // Keep the last row's cells the same size as the full rows.
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    // Keep the last row's cells the same size as the full rows.
-                    repeat(MAP_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -198,9 +218,9 @@ private fun SurahMap(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             LegendEntry(tierColor(SurahTier.NotPractised), strings.tierNotPractised)
-            LegendEntry(tierColor(SurahTier.Weak), strings.tierWeak)
+            LegendEntry(tierColor(SurahTier.Weak), strings.tierWeak, LegendMarker.OutlinedSwatch, accent = quizColors.wrong)
             LegendEntry(tierColor(SurahTier.Fair), strings.tierFair)
-            LegendEntry(tierColor(SurahTier.Strong), strings.tierStrong)
+            LegendEntry(tierColor(SurahTier.Strong), strings.tierStrong, LegendMarker.CheckedSwatch, accent = quizColors.correct)
         }
 
         selected?.let { index ->
@@ -235,15 +255,28 @@ private fun SurahMap(
     }
 }
 
+/** How a [LegendEntry] draws its marker; the map and the chart say more than colour alone. */
+internal enum class LegendMarker { Swatch, OutlinedSwatch, CheckedSwatch, Dot, Ring }
+
 @Composable
-internal fun LegendEntry(color: Color, label: String) {
+internal fun LegendEntry(color: Color, label: String, marker: LegendMarker = LegendMarker.Swatch, accent: Color = color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier
-                .size(12.dp)
-                .clip(CellShape)
-                .background(color),
-        )
+        when (marker) {
+            LegendMarker.Swatch, LegendMarker.OutlinedSwatch, LegendMarker.CheckedSwatch -> Box(
+                Modifier
+                    .size(12.dp)
+                    .clip(CellShape)
+                    .background(color)
+                    .then(if (marker == LegendMarker.OutlinedSwatch) Modifier.border(2.dp, accent, CellShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (marker == LegendMarker.CheckedSwatch) {
+                    Icon(HafizIcons.Check, contentDescription = null, tint = accent, modifier = Modifier.size(8.dp))
+                }
+            }
+            LegendMarker.Dot -> Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+            LegendMarker.Ring -> Box(Modifier.size(10.dp).border(2.dp, color, CircleShape))
+        }
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }

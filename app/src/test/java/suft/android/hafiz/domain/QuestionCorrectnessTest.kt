@@ -317,4 +317,27 @@ class QuestionCorrectnessTest {
         val openings = positionGenerator(Levels.forStyle(GameStyle.AyahPosition, quran).single { it.openings }).promptPool
         assertTrue(ayah(3, 1)..ayah(3, 2) in openings)
     }
+
+    @Test
+    fun everyLevelDealsPrompts() {
+        fun check(where: String, level: Level, mode: GameMode, edition: MushafEdition) {
+            val gen = QuestionGenerator(
+                quran, level, AppLanguage.English, Random(level.index), mutashabihat,
+                trapMode = mode.trapOptions, layout = TestData.mushafLayout(edition),
+            )
+            assertTrue("$where: no prompts", gen.promptPool.isNotEmpty())
+            gen.next()
+        }
+        for (style in GameStyle.entries) {
+            for (mode in GameMode.entries.filter { it.offers(style) }) {
+                for (level in Levels.forMode(mode, style, quran)) {
+                    val editions = if (style == GameStyle.AyahPosition) MushafEdition.entries else listOf(MushafEdition.V1)
+                    for (edition in editions) check("${mode.key} ${level.id} $edition", level, mode, edition)
+                }
+            }
+        }
+        for (surah in 0 until Quran.SURAH_COUNT) {
+            check("practice $surah", Levels.surahPractice(surah, quran), GameMode.Regular, MushafEdition.V1)
+        }
+    }
 }

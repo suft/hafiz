@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.GameMode
@@ -43,13 +46,24 @@ fun ModesScreen(
         containerColor = Color.Transparent,
         topBar = { AppTopBar(title = strings.gameModes, onBack = onBack) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        val dir = LocalLayoutDirection.current
+        // The bottom inset goes inside the scrolled column, so the content scrolls under the navigation bar.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(
+                    top = padding.calculateTopPadding(),
+                    start = padding.calculateStartPadding(dir),
+                    end = padding.calculateEndPadding(dir),
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val styleLevels = remember { GameStyle.entries.map { Levels.forStyle(it, quran) } }
@@ -61,7 +75,7 @@ fun ModesScreen(
                         badge = if (best > 0) strings.number(best) else null
                         badgeLabel = strings.best
                     } else {
-                        badge = "${strings.number(styleLevels.sumOf { progress.mastered(it) })}/${strings.number(styleLevels.sumOf { it.size })}"
+                        badge = strings.fraction(styleLevels.sumOf { progress.mastered(it) }, styleLevels.sumOf { it.size })
                         badgeLabel = strings.mastered
                     }
                     MenuCard(
@@ -79,7 +93,7 @@ fun ModesScreen(
                     title = strings.revelationTitle,
                     subtitle = strings.revelationSubtitle,
                     badge = revelationBest.takeIf { it > 0 }
-                        ?.let { "${strings.number(it)}/${strings.number(RevelationQuiz.QUESTIONS)}" },
+                        ?.let { strings.fraction(it, RevelationQuiz.QUESTIONS) },
                     badgeLabel = strings.best,
                     onClick = onPickRevelation,
                 )

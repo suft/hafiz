@@ -1,6 +1,11 @@
 package suft.android.hafiz.ui.components
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
@@ -45,8 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -293,15 +300,33 @@ fun RoundedProgressBar(
     drawStopIndicator = {},
 )
 
-/** Local epoch day that updates at midnight and whenever the screen resumes. */
+/** Local epoch day that updates at midnight, on a clock or time-zone change, and whenever the screen resumes. */
 @Composable
 fun rememberToday(): Long {
+    val context = LocalContext.current
     var today by remember { mutableLongStateOf(localEpochDay()) }
+    var clockChanges by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         today = localEpochDay()
         onPauseOrDispose { }
     }
-    LaunchedEffect(Unit) {
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                today = localEpochDay()
+                clockChanges++
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    // Keyed on the clock changes, so the wait to midnight is worked out again after one.
+    LaunchedEffect(clockChanges) {
         while (true) {
             delay(millisUntilNextLocalDay() + 1_000)
             today = localEpochDay()

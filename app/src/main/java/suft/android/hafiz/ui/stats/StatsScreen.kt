@@ -2,6 +2,7 @@ package suft.android.hafiz.ui.stats
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +42,10 @@ fun StatsScreen(container: AppContainer, progress: Progress, quran: Quran, onBac
     val today = rememberToday()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedSurah by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Held here, so switching tabs keeps each tab's scroll position.
+    val overviewState = rememberLazyListState()
+    val surahsState = rememberLazyListState()
+    val activityState = rememberLazyListState()
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -66,9 +71,9 @@ fun StatsScreen(container: AppContainer, progress: Progress, quran: Quran, onBac
                 }
             }
             when (tab) {
-                0 -> OverviewTab(progress, quran, bottomPadding)
-                1 -> SurahsTab(progress, quran, selectedSurah, { selectedSurah = it }, onPractice, bottomPadding)
-                else -> ActivityTab(progress, quran, today, bottomPadding)
+                0 -> OverviewTab(progress, quran, bottomPadding, overviewState)
+                1 -> SurahsTab(progress, quran, selectedSurah, { selectedSurah = it }, onPractice, bottomPadding, surahsState)
+                else -> ActivityTab(progress, quran, today, bottomPadding, activityState)
             }
         }
     }
