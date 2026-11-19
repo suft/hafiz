@@ -88,6 +88,22 @@ class RevelationViewModelTest {
     }
 
     @Test
+    fun touchHoldsTheFeedback() {
+        val container = testContainer(tmp)
+        val (_, vm) = start(container)
+        vm.setForeground(true)
+
+        vm.select(vm.state.value.question.place)
+        vm.holdFeedback()
+        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+        assertEquals(0, vm.state.value.current)
+        assertTrue(vm.state.value.answered)
+
+        vm.advanceNow()
+        assertEquals(1, vm.state.value.current)
+    }
+
+    @Test
     fun feedbackDelaysCanBeStretched() {
         val container = testContainer(tmp)
         val (_, vm) = start(container)

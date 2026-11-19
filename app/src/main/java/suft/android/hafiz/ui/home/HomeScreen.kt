@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -83,6 +82,25 @@ import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.theme.InterFont
 import suft.android.hafiz.ui.theme.NaskhFont
 import suft.android.hafiz.ui.theme.quranTextStyle
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.delay
+import suft.android.hafiz.domain.GameMode
+import suft.android.hafiz.domain.Level
+import suft.android.hafiz.domain.Stats
 
 @Composable
 fun HomeScreen(
@@ -92,6 +110,8 @@ fun HomeScreen(
     onOpenPlay: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenStats: () -> Unit,
+    continueTo: Pair<GameMode, Level>?,
+    onContinue: () -> Unit,
 ) {
     val strings = LocalStrings.current
     val context = LocalContext.current
@@ -99,12 +119,15 @@ fun HomeScreen(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     val today = rememberToday()
+    // While an overlay covers the menu, screen readers must not reach it.
+    val hideMenu = if (showSettings || showCredits) Modifier.clearAndSetSemantics {} else Modifier
 
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .safeDrawingPadding(),
+                .safeDrawingPadding()
+                .then(hideMenu),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -125,17 +148,21 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(24.dp))
 
-                HomeHero(progress, today, onOpenPlay)
+                if (!progress.welcomeDismissed && progress.overall.total == 0) {
+                    WelcomeCard(onOpenGuide) { scope.launch { container.progress.dismissWelcome() } }
+                    Spacer(Modifier.height(12.dp))
+                }
+                HomeHero(progress, today, continueTo, onOpenPlay, onContinue)
                 Spacer(Modifier.height(12.dp))
 
                 val overall = progress.overall
                 val guideTitle = strings.howToPlay
-                val statsSubtitle = if (overall.total == 0) {
-                    strings.statisticsHint
-                } else {
-                    strings.statisticsSummary(overall.percent, overall.total)
+                val statsSubtitle = when {
+                    overall.total == 0 -> strings.statisticsHint
+                    overall.total < Stats.OVERALL_MIN_ANSWERS -> strings.answersSoFar(overall.total)
+                    else -> strings.statisticsSummary(overall.percent, overall.total)
                 }
-                if (LocalDensity.current.fontScale >= 1.5f) {
+                if (LocalDensity.current.fontScale >= TEXT_STACK_SCALE) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomeTile(
                             HafizIcons.Help, guideTitle, strings.howToPlayHint, onOpenGuide,
@@ -166,7 +193,7 @@ fun HomeScreen(
 
         // Pinned to the same corners in both languages, so the buttons do not jump sides when the language changes.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp).then(hideMenu)) {
                 CornerButton(
                     strings.credits,
                     onClick = { showCredits = true },
@@ -192,27 +219,78 @@ fun HomeScreen(
             quranFontSize = progress.quranFontSize,
             onQuranFontSizeStep = { delta -> scope.launch { container.progress.adjustQuranFontSize(delta) } },
             quranPreview = quranPreview,
+            autoAdvance = progress.autoAdvance,
+            onAutoAdvance = { scope.launch { container.progress.setAutoAdvance(it) } },
             onClose = { showSettings = false },
         )
         CreditsOverlay(visible = showCredits, onClose = { showCredits = false })
     }
 }
 
-/** The Play entry: a large primary-coloured card with today's numbers once there are any. */
+/** From this text scale up, side-by-side Home blocks stack: two columns of large text no longer fit. */
+private const val TEXT_STACK_SCALE = 1.15f
+
+/** First-run hint above the hero: points at the guide until it is dismissed or the first answer is given. */
 @Composable
-private fun HomeHero(progress: Progress, today: Long, onClick: () -> Unit) {
+private fun WelcomeCard(onOpenGuide: () -> Unit, onDismiss: () -> Unit) {
+    val strings = LocalStrings.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = hafizCardColors(),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)) {
+            Column(Modifier.weight(1f).padding(top = 8.dp)) {
+                Text(
+                    strings.welcomeTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    strings.welcomeBody,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onOpenGuide) { Text(strings.howToPlay) }
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(HafizIcons.Close, contentDescription = strings.close)
+            }
+        }
+    }
+}
+
+/**
+ * The Play entry: a large primary-coloured card. Play is its main row; below it, once something was played, a
+ * Continue row that reopens the last level, and today's numbers once there are any.
+ */
+@Composable
+private fun HomeHero(
+    progress: Progress,
+    today: Long,
+    continueTo: Pair<GameMode, Level>?,
+    onClick: () -> Unit,
+    onContinue: () -> Unit,
+) {
     val strings = LocalStrings.current
     val scheme = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
-    Card(
-        onClick = onClick,
-        interactionSource = source,
-        modifier = Modifier.fillMaxWidth().pressScale(source),
+    val rowShape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+        color = scheme.primary,
+        contentColor = scheme.onPrimary,
     ) {
         Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .pressScale(source)
+                    .clip(rowShape)
+                    .clickable(interactionSource = source, indication = ripple(), role = Role.Button, onClick = onClick),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(strings.play, style = MaterialTheme.typography.headlineSmall)
                     Text(
@@ -225,14 +303,38 @@ private fun HomeHero(progress: Progress, today: Long, onClick: () -> Unit) {
                     Icon(HafizIcons.Play, contentDescription = null, modifier = Modifier.size(32.dp), tint = scheme.primary)
                 }
             }
+            if (continueTo != null) {
+                val (mode, level) = continueTo
+                val where = strings.styleTitle(level.style) + " · " + level.name(strings.language)
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(rowShape)
+                        .clickable(role = Role.Button, onClick = onContinue),
+                    shape = rowShape,
+                    color = scheme.onPrimary.copy(alpha = 0.12f),
+                    contentColor = scheme.onPrimary,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Text(strings.continueLabel, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (mode == GameMode.Regular) where else strings.gameModeTitle(mode) + " · " + where,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
             if (progress.overall.total > 0) {
                 Spacer(Modifier.height(16.dp))
+                val streak = progress.currentDayStreak(today)
                 val stats = listOf(
-                    strings.number(progress.currentDayStreak(today)) to strings.currentStreak,
+                    strings.number(streak) to strings.currentStreak,
                     strings.number(progress.answersToday(today)) to strings.questionsToday,
-                    strings.percent(progress.overall.percent) to strings.accuracy,
+                    (if (progress.overall.total < Stats.OVERALL_MIN_ANSWERS) "—" else strings.percent(progress.overall.percent)) to
+                        strings.accuracy,
                 )
-                if (LocalDensity.current.fontScale >= 1.5f) {
+                if (LocalDensity.current.fontScale >= TEXT_STACK_SCALE) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         stats.forEach { (value, label) -> HeroStat(value, label, Modifier.fillMaxWidth()) }
                     }
@@ -241,17 +343,22 @@ private fun HomeHero(progress: Progress, today: Long, onClick: () -> Unit) {
                         stats.forEach { (value, label) -> HeroStat(value, label, Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
+                if (streak > 0 && progress.lastStreakDay != today) {
+                    val remaining = (Progress.STREAK_MIN_ANSWERS - progress.answersToday(today)).coerceAtLeast(1)
+                    Spacer(Modifier.height(8.dp))
+                    Text(strings.streakAtRisk(remaining), style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
 }
 
-/** One number and its label on a translucent pill inside [HomeHero]. */
+/** One number and its label on a translucent pill inside [HomeHero]; read as one item. */
 @Composable
 private fun HeroStat(value: String, label: String, modifier: Modifier) {
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     Surface(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         shape = RoundedCornerShape(16.dp),
         color = onPrimary.copy(alpha = 0.12f),
         contentColor = onPrimary,
@@ -263,6 +370,7 @@ private fun HeroStat(value: String, label: String, modifier: Modifier) {
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -348,10 +456,14 @@ private fun CornerButton(
     }
 }
 
-/** Opaque full-screen overlay over the main menu: fades in/out, Back or × closes it; [content] is centred and scrolls. */
+/**
+ * Opaque full-screen overlay over the main menu: fades in/out, Back or × closes it; [content] is centred and scrolls.
+ * [title] names the pane for screen readers, which also skip the (hidden) menu underneath.
+ */
 @Composable
 private fun FullScreenOverlay(
     visible: Boolean,
+    title: String,
     onClose: () -> Unit,
     closeAlignment: Alignment,
     content: @Composable ColumnScope.() -> Unit,
@@ -359,8 +471,11 @@ private fun FullScreenOverlay(
     val strings = LocalStrings.current
     AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         BackHandler(onBack = onClose)
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Surface(
+            Modifier.fillMaxSize().semantics { paneTitle = title },
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding().semantics { isTraversalGroup = true }) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -373,18 +488,34 @@ private fun FullScreenOverlay(
                     content = content,
                 )
                 // Declared last so it stays on top: a content column taller than the screen would otherwise swallow its taps.
-                IconButton(onClick = onClose, modifier = Modifier.align(closeAlignment).padding(8.dp)) {
-                    Icon(HafizIcons.Close, contentDescription = strings.back)
+                // Read first by screen readers although it comes last.
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.align(closeAlignment).padding(8.dp).semantics { traversalIndex = -1f },
+                ) {
+                    Icon(HafizIcons.Close, contentDescription = strings.close)
                 }
             }
         }
     }
 }
 
+/** A small heading above a group of settings. */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
 /**
- * Full-screen, opaque settings page: the app language (a full-width row per language, each in its own name), the
- * mushaf edition that Where's the Ayah? uses and the size of all Quran text (question prompts and Next Ayah answers).
- * Choices apply immediately and the page stays open until × or Back.
+ * Full-screen, opaque settings page: the app language (two per row, each in its own name), the mushaf edition
+ * that Where's the Ayah? uses, the size of all Quran text (question prompts and Next Ayah answers) and whether
+ * answers advance by themselves. Choices apply immediately and the page stays open until × or Back.
  */
 @Composable
 private fun SettingsOverlay(
@@ -396,42 +527,89 @@ private fun SettingsOverlay(
     quranFontSize: Int,
     onQuranFontSizeStep: (Int) -> Unit,
     quranPreview: String,
+    autoAdvance: Boolean,
+    onAutoAdvance: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     val strings = LocalStrings.current
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    FullScreenOverlay(visible, onClose, closeAlignment = AbsoluteAlignment.TopRight) {
+    val bigText = LocalDensity.current.fontScale >= 1.15f
+    FullScreenOverlay(visible, strings.settings, onClose, closeAlignment = AbsoluteAlignment.TopRight) {
         Icon(
             HafizIcons.Settings,
             contentDescription = null,
             modifier = Modifier.size(40.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
-        Text(strings.settings, style = MaterialTheme.typography.headlineSmall)
-        Text(strings.languageLabel, style = MaterialTheme.typography.labelLarge, color = labelColor)
+        Text(
+            strings.settings,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        SectionLabel(strings.languageLabel)
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppLanguage.entries.forEach { lang ->
-                LanguageOption(lang, lang == language) { if (lang != language) onLanguage(lang) }
+            val choose = { lang: AppLanguage -> if (lang != language) onLanguage(lang) }
+            if (bigText) {
+                AppLanguage.entries.forEach { lang ->
+                    LanguageOption(lang, lang == language, Modifier.fillMaxWidth()) { choose(lang) }
+                }
+            } else {
+                AppLanguage.entries.chunked(2).forEach { pair ->
+                    Row(
+                        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        pair.forEach { lang ->
+                            LanguageOption(lang, lang == language, Modifier.weight(1f).fillMaxHeight()) { choose(lang) }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
-        Text(
-            strings.mushafEditionLabel,
-            style = MaterialTheme.typography.labelLarge,
-            color = labelColor,
-            textAlign = TextAlign.Center,
-        )
+        SectionLabel(strings.mushafEditionLabel)
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MushafEdition.entries.forEach { e ->
                 EditionOption(e, e == edition) { if (e != edition) onEdition(e) }
             }
         }
-        Text(
-            strings.quranFontSizeLabel,
-            style = MaterialTheme.typography.labelLarge,
-            color = labelColor,
-            textAlign = TextAlign.Center,
-        )
+        SectionLabel(strings.quranFontSizeLabel)
         FontSizeStepper(quranFontSize, onQuranFontSizeStep, quranPreview)
+        SectionLabel(strings.autoAdvanceLabel)
+        AutoAdvanceOption(autoAdvance, onAutoAdvance)
+    }
+}
+
+/** A minus or plus button that keeps stepping while it is held: after 400 ms, every 80 ms. */
+@Composable
+private fun StepButton(
+    delta: Int,
+    enabled: Boolean,
+    onStep: (Int) -> Unit,
+    icon: ImageVector,
+    description: String,
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val currentStep by rememberUpdatedState(onStep)
+    // The release of a hold still arrives as a click; it must not add one more step.
+    var repeated by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed, enabled) {
+        if (pressed && enabled) {
+            repeated = false
+            delay(400)
+            repeated = true
+            while (true) {
+                currentStep(delta)
+                delay(80)
+            }
+        }
+    }
+    IconButton(
+        onClick = { if (repeated) repeated = false else onStep(delta) },
+        enabled = enabled,
+        interactionSource = source,
+    ) {
+        Icon(icon, contentDescription = description)
     }
 }
 
@@ -446,22 +624,18 @@ private fun FontSizeStepper(size: Int, onStep: (Int) -> Unit, preview: String) {
     ) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                IconButton(onClick = { onStep(-1) }, enabled = size > Progress.QURAN_FONT_MIN) {
-                    Icon(HafizIcons.Decrease, contentDescription = strings.decreaseFontSize)
-                }
+                StepButton(-1, size > Progress.QURAN_FONT_MIN, onStep, HafizIcons.Decrease, strings.decreaseFontSize)
                 Text(
                     strings.number(size),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                IconButton(onClick = { onStep(+1) }, enabled = size < Progress.QURAN_FONT_MAX) {
-                    Icon(HafizIcons.Increase, contentDescription = strings.increaseFontSize)
-                }
+                StepButton(+1, size < Progress.QURAN_FONT_MAX, onStep, HafizIcons.Increase, strings.increaseFontSize)
             }
             Spacer(Modifier.height(12.dp))
             Text(
                 preview,
-                style = quranTextStyle(size),
+                style = quranTextStyle(size, LocalDensity.current.fontScale),
                 textAlign = TextAlign.Center,
                 color = scheme.onSurface,
                 modifier = Modifier.fillMaxWidth(),
@@ -471,13 +645,14 @@ private fun FontSizeStepper(size: Int, onStep: (Int) -> Unit, preview: String) {
 }
 
 @Composable
-private fun LanguageOption(language: AppLanguage, selected: Boolean, onClick: () -> Unit) {
+private fun LanguageOption(language: AppLanguage, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     val source = remember { MutableInteractionSource() }
+    // The endonym is read in its own language's voice, whatever the UI language is.
+    val spoken = remember(language) { AnnotatedString(language.endonym, SpanStyle(localeList = LocaleList(language.tag))) }
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .heightIn(min = 56.dp)
             .pressScale(source)
             .clip(shape)
@@ -488,7 +663,7 @@ private fun LanguageOption(language: AppLanguage, selected: Boolean, onClick: ()
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .semantics { contentDescription = language.endonym },
+            .semantics { text = spoken },
         shape = shape,
         color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
         border = if (selected) BorderStroke(2.dp, scheme.primary) else null,
@@ -530,13 +705,47 @@ private fun EditionOption(edition: MushafEdition, selected: Boolean, onClick: ()
         color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
         border = if (selected) BorderStroke(2.dp, scheme.primary) else null,
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 strings.mushafEditionName(edition),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
+            Text(
+                strings.mushafEditionNote(edition),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** The auto-advance switch: one row, the whole of it toggles. */
+@Composable
+private fun AutoAdvanceOption(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val strings = LocalStrings.current
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        shape = shape,
+        color = scheme.surfaceContainerLow,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(strings.autoAdvanceNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = null)
         }
     }
 }
@@ -555,14 +764,18 @@ private fun CreditsOverlay(visible: Boolean, onClose: () -> Unit) {
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
     }
-    FullScreenOverlay(visible, onClose, closeAlignment = AbsoluteAlignment.TopLeft) {
+    FullScreenOverlay(visible, strings.credits, onClose, closeAlignment = AbsoluteAlignment.TopLeft) {
         Icon(
             HafizIcons.Info,
             contentDescription = null,
             modifier = Modifier.size(40.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
-        Text(strings.credits, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            strings.credits,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
         if (!version.isNullOrBlank()) {
             Text(
                 "${strings.appName} · ${strings.versionLabel(version)}",
@@ -608,13 +821,18 @@ private fun CreditsOverlay(visible: Boolean, onClose: () -> Unit) {
 
 /** A heading above its cards. */
 @Composable
-private fun CreditGroup(heading: String, cards: @Composable ColumnScope.() -> Unit) {
+private fun CreditGroup(label: String, cards: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
         cards()
     }
 }

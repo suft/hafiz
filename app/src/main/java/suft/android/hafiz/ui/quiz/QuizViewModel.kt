@@ -8,7 +8,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,6 +24,7 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Level
 import suft.android.hafiz.domain.Question
 import suft.android.hafiz.domain.QuestionGenerator
+import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.MushafLayout
 import suft.android.hafiz.domain.Mutashabihat
 import suft.android.hafiz.domain.Quran
@@ -53,6 +53,10 @@ data class QuizUiState(
     val bestStreak: Int = 0,
     /** Set until the screen has shown it and called [QuizViewModel.playbackErrorShown]. */
     val playbackError: PlaybackError? = null,
+    /** Edition whose page numbers [Question.page] refers to. */
+    val mushafEdition: MushafEdition = MushafEdition.V1,
+    /** A bundled asset this game needs failed to load: no question can be built. */
+    val unavailable: Boolean = false,
 ) {
     val total: Int get() = level.questionsPerRound
     val livesLeft: Int get() = (mode.lives ?: 0) - wrong
@@ -71,8 +75,8 @@ class QuizViewModel(
     private val repo = container.progress
     private var language = initialLanguage
     private lateinit var generator: QuestionGenerator
-    private lateinit var similar: Mutashabihat
-    private lateinit var layout: MushafLayout
+    private var similar: Mutashabihat? = null
+    private var layout: MushafLayout? = null
 
     private val player = RecitationPlayer(
         context = container.appContext,
@@ -96,6 +100,9 @@ class QuizViewModel(
     private var pendingAutoPlay = false
     private var resumeOnForeground = false
     private var advancePending = false
+
+    /** The user touched the options after answering: the answer stays until "Next" is tapped. */
+    private var held = false
     private var pendingAdvanceMs = 0L
 
     /** Off with a screen reader: the answer stays on screen until the user taps "Next". */
@@ -120,10 +127,16 @@ class QuizViewModel(
                 autoPlay = saved.autoPlay,
                 quranFontSize = saved.quranFontSize,
                 previousBest = if (mode.endless) saved.runBest(mode, level.id) else saved.best(level.id),
+                mushafEdition = saved.mushafEdition,
             )
         }
-        similar = container.mutashabihat.filterNotNull().first()
-        layout = container.mushafLayouts.filterNotNull().first().getValue(saved.mushafEdition)
+        if (!level.practice) container.appScope.launch { repo.setLastPlayed(mode, level.id) }
+        similar = container.awaitMutashabihat()
+        layout = container.awaitMushafLayouts()?.getValue(saved.mushafEdition)
+        if ((level.style == GameStyle.AyahPosition && layout == null) || (mode.trapOptions && similar == null)) {
+            _state.update { it.copy(unavailable = true) }
+            return@launch
+        }
         generator = newGenerator(language)
         showNextQuestion()
     }
@@ -136,7 +149,12 @@ class QuizViewModel(
 
     // Mutashabihat levels weigh thousands of prompts; build the pool and the first question off the main thread.
     private suspend fun newGenerator(lang: AppLanguage) = withContext(Dispatchers.Default) {
-        QuestionGenerator(quran, level, lang, mutashabihat = similar, trapMode = mode.trapOptions, layout = layout)
+        QuestionGenerator(
+            quran, level, lang,
+            mutashabihat = similar,
+            trapMode = mode.trapOptions && similar != null,
+            layout = layout,
+        )
             .also { upcoming = it.next() }
     }
 
@@ -187,6 +205,15 @@ class QuizViewModel(
         }
     }
 
+    /** The options were touched while the answer is shown: stop the timer; "Next" moves on. */
+    fun holdFeedback() {
+        val s = _state.value
+        if (!s.answered || s.finished) return
+        held = true
+        advanceJob?.cancel()
+        advancePending = false
+    }
+
     fun setAutoAdvance(enabled: Boolean) {
         val was = autoAdvance
         autoAdvance = enabled
@@ -196,7 +223,7 @@ class QuizViewModel(
         } else if (!was) {
             // An answer given while auto-advance was off (TalkBack) still moves on once it is back on.
             val s = _state.value
-            if (s.answered && !s.finished) scheduleAdvance(pendingAdvanceMs)
+            if (!held && s.answered && !s.finished) scheduleAdvance(pendingAdvanceMs)
         }
     }
 
@@ -208,7 +235,8 @@ class QuizViewModel(
     }
 
     private fun showNextQuestion() {
-        player.stop()
+        held = false
+        player.standby()
         val q = upcoming ?: generator.next()
         upcoming = generator.next()
         _state.update { it.copy(number = it.number + 1, question = q, selected = null) }
@@ -235,6 +263,7 @@ class QuizViewModel(
         if (!_state.value.finished) return
         advanceJob?.cancel()
         advancePending = false
+        held = false
         player.stop()
         val best = maxOf(_state.value.previousBest, _state.value.score)
         roundRecorded = false
@@ -265,9 +294,11 @@ class QuizViewModel(
         languageJob?.cancel()
         languageJob = viewModelScope.launch {
             setup.join()
+            if (_state.value.unavailable) return@launch
             abandonRound()
             advanceJob?.cancel()
             advancePending = false
+            held = false
             roundRecorded = false
             player.stop()
             val best = maxOf(_state.value.previousBest, _state.value.score)

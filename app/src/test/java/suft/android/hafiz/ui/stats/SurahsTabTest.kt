@@ -30,14 +30,22 @@ class SurahsTabTest {
     @get:Rule val rule = createComposeRule()
 
     @Composable
-    private fun Tab() = SurahsTab(
-        progress = Progress(surahCorrect = mapOf(0 to 1), surahWrong = mapOf(0 to 9)),
+    private fun Tab(progress: Progress = Progress(surahCorrect = mapOf(0 to 1), surahWrong = mapOf(0 to 9))) = SurahsTab(
+        progress = progress,
         quran = TestData.quran,
         selected = null,
         onSelect = {},
         onPractice = {},
+        onReview = {},
+        onResetSurah = {},
         bottomPadding = 0.dp,
     )
+
+    @Test
+    fun fewAnswersTier() {
+        rule.setContent { HafizTheme(AppLanguage.Arabic, darkTheme = false) { Tab(Progress(surahCorrect = mapOf(0 to 1))) } }
+        rule.onAllNodesWithContentDescription(ArabicStrings.tierFew, substring = true).onFirst().assertExists()
+    }
 
     @Test
     fun mapCellsExposeTheirTier() {

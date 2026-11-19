@@ -17,7 +17,7 @@ object ArabicStrings : Strings {
     override val tagline = "مسابقة لاختبار حفظك للقرآن الكريم"
     override fun styleTitle(style: GameStyle) = when (style) {
         GameStyle.GuessSurah -> "آية وسورة"
-        GameStyle.NextAyah -> "آيات"
+        GameStyle.NextAyah -> "الآية التالية"
         GameStyle.AyahPosition -> "أين الآية؟"
     }
 
@@ -70,7 +70,9 @@ object ArabicStrings : Strings {
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "«$styleTitle»: تتكون الجولة العادية من ${questionsCount(questions)}، وتُتقَن المرحلة إذا بلغت نتيجتك ${number(mastery)} أو أكثر."
     override val guideStatsHeading = "الإحصائيات والمراجعة"
-    override val guideStats = "تعرض «إحصائيات» دقة إجاباتك والسور التي تحتاج إلى مراجعة، ومنها تبدأ جولة مراجعة لسورة واحدة."
+    override val guideStats =
+        "تعرض «إحصائيات» دقة إجاباتك والسور التي تحتاج إلى مراجعة. تبدأ جولة مراجعة لسورة واحدة من «إحصائيات»، أو بزر «راجع السور الأضعف». " +
+            "يُحتسب اليوم في سلسلتك بعد ${number(10)} إجابات، ويُتجاوز عن يوم واحد فائت."
     override val guideSettings
         get() = "زر الإعدادات أعلى القائمة الرئيسية يغيّر لغة التطبيق والمصحف الذي تعتمده " +
             "«${styleTitle(GameStyle.AyahPosition)}»: ${mushafEditionName(MushafEdition.V1)} وهي الافتراضية، أو " +
@@ -133,7 +135,7 @@ object ArabicStrings : Strings {
     override val levelMastered = "أحسنت! لقد أتقنت هذه المرحلة"
     override val keepReviewing = "جيد، واصل المراجعة لتتقنها"
     override val needsReview = "هذه المرحلة تحتاج إلى مزيد من المراجعة"
-    override val surahReviewMastered = "أحسنت! حفظك لهذه السورة متقن"
+    override val surahReviewMastered = "جولة جيدة!"
     override val surahNeedsReview = "هذه السورة تحتاج إلى مزيد من المراجعة"
     override fun newRecord(previous: Int) = "رقم قياسي جديد! (السابق ${number(previous)})"
     override val shareResult = "انشر النتيجة"
@@ -152,7 +154,7 @@ object ArabicStrings : Strings {
     override val clear = "مسح"
     override val cancel = "إلغاء"
     override val statisticsEmpty = "أجب عن بعض الأسئلة لتظهر هنا السور التي تحتاج إلى مراجعة."
-    override val noMistakes = "ما شاء الله! لا أخطاء حتى الآن."
+    override val noMistakes = "لا أخطاء حتى الآن."
     override val surahsToReview = "السور التي تحتاج إلى مراجعة"
     override val accuracy = "دقة الإجابات"
     override fun correctAnswers(n: Int) = "إجابات صحيحة: ${number(n)}"
@@ -211,4 +213,40 @@ object ArabicStrings : Strings {
     override val madani = "مدنية"
     override val revelationGood = "أحسنت! واصل حتى تبلغ العلامة الكاملة"
     override val revelationNeedsReview = "راجع أماكن نزول السور وحاول مرة أخرى"
+
+    override val close = "إغلاق"
+    override fun correctAnswerIs(answer: String) = "الإجابة الصحيحة: $answer"
+    override val nextLevel = "المرحلة التالية"
+    override val autoPlayNotice = "تُشغَّل التلاوة تلقائيًا"
+    override val turnOff = "إيقاف"
+    override val autoPlayDescription = "تشغيل التلاوة تلقائيًا"
+    override val autoAdvanceLabel = "الانتقال تلقائيًا"
+    override val autoAdvanceNote = "عند الإيقاف تبقى الإجابة ظاهرة حتى تضغط «التالي»"
+    override fun pageInEdition(page: Int, edition: String) = "الصفحة ${number(page)} · $edition"
+    override val leaveRoundTitle = "الخروج من هذه الجولة؟"
+    override val leaveRoundBody = "تُحفظ إجاباتك حتى الآن."
+    override val leave = "خروج"
+    override val keepPlaying = "متابعة اللعب"
+    override val continueLabel = "تابع"
+    override val upNext = "التالية"
+    override val levelsMastered = "مراحل متقنة"
+    override fun masteryRule(mastery: Int, questions: Int) = "إتقان المرحلة: ${number(mastery)} من ${number(questions)} صحيحة"
+    override val quickGame = "لعبة سريعة"
+    override val welcomeTitle = "جديد هنا؟"
+    override val welcomeBody = "تعرّف على أنواع الأسئلة وأوضاع اللعب قبل جولتك الأولى."
+    override fun mushafEditionNote(edition: MushafEdition) = "صفحات طبعة المدينة النبوية ${number(edition.hijriYear)} هـ"
+    override val unavailableTapToRetry = "تعذّر التحميل. اضغط للمحاولة مرة أخرى."
+    override fun styleNotOffered(style: String) = "«$style» غير متاح في هذا الوضع: له إجابتان فقط فلا متشابهات فيه."
+    override fun surahNumbers(first: Int, last: Int) =
+        if (first == last) "سورة ${number(first)}" else "السور ${number(first)}–${number(last)}"
+    override val reviewWeakSurahs = "راجع السور الأضعف"
+    override val tierFew = "إجابات قليلة"
+    override val guessingLevel = "التخمين"
+    override fun streakAtRisk(remaining: Int) = "المتبقي لسلسلتك اليوم: ${questionsCount(remaining)}"
+    override fun answersSoFar(n: Int) = "أُجيب عن ${questionsCount(n)} حتى الآن"
+    override val resetSurah = "إعادة ضبط هذه السورة"
+    override fun resetSurahQuestion(name: String) = "إعادة ضبط سورة $name؟"
+    override val resetSurahBody = "يمسح هذا إجابات هذه السورة، وتبقى إحصائياتك الأخرى."
+    override val reset = "إعادة ضبط"
+    override val practiseNextWeak = "تدرّب على السورة الضعيفة التالية"
 }

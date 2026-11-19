@@ -9,10 +9,14 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.espresso.Espresso
+import suft.android.hafiz.ui.quiz.QuizTestTags
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasScrollAction
@@ -110,6 +114,22 @@ class NavigationTest {
     }
 
     @Test
+    fun backMidRoundAsksFirst() {
+        // No audio streaming under Robolectric.
+        runBlocking { (rule.activity.application as HafizApp).container.progress.setAutoPlay(false) }
+        openStyles(GameMode.Mutashabihat)
+        rule.onNodeWithText(ArabicStrings.styleTitle(GameStyle.GuessSurah)).performClick()
+        waitForText(ArabicStrings.whichSurah)
+        rule.onNodeWithTag(QuizTestTags.option(0)).performScrollTo().performClick()
+
+        Espresso.pressBack()
+        rule.waitForIdle()
+
+        waitForText(ArabicStrings.leaveRoundTitle)
+        rule.onNodeWithText(ArabicStrings.whichSurah).assertExists() // the quiz is still on screen
+    }
+
+    @Test
     fun doubleTapOnPlayOpensModesOnce() {
         waitForHome()
         rule.mainClock.autoAdvance = false
@@ -126,7 +146,8 @@ class NavigationTest {
     @Test
     fun howToPlayOpensGuideAndBackReturnsHome() {
         waitForHome()
-        rule.onNodeWithText(ArabicStrings.howToPlay).performClick()
+        // A new install also shows the welcome card, whose button opens the same guide.
+        rule.onAllNodesWithText(ArabicStrings.howToPlay).onFirst().performClick()
         waitForText(ArabicStrings.guideStylesHeading)
         rule.onNodeWithText(ArabicStrings.guideSettings).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription(ArabicStrings.back).performClick()
@@ -139,7 +160,7 @@ class NavigationTest {
         waitForHome()
         rule.onNodeWithText(ArabicStrings.play).performClick()
         waitForText(ArabicStrings.gameModes)
-        rule.onNodeWithText(ArabicStrings.revelationTitle).performClick()
+        rule.onNodeWithText(ArabicStrings.revelationTitle).performScrollTo().performClick()
         waitForText(ArabicStrings.revelationQuestion)
         repeat(5) {
             rule.onNodeWithText(ArabicStrings.makki).performClick()
@@ -148,7 +169,7 @@ class NavigationTest {
         waitForText(ArabicStrings.resultTitle)
         rule.onNodeWithText(ArabicStrings.mainMenu).performClick()
         waitForHome()
-        rule.onNodeWithText(ArabicStrings.statistics).performClick()
+        rule.onNodeWithText(ArabicStrings.statistics).performScrollTo().performClick()
         waitForText(ArabicStrings.tabActivity)
         rule.onNodeWithText(ArabicStrings.tabActivity).performClick()
         // The tiny test viewport composes only the first rows of the lazy list; scroll the round to it.
@@ -162,17 +183,17 @@ class NavigationTest {
         rule.onNodeWithContentDescription(ArabicStrings.settings).performClick()
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         rule.onAllNodes(radio).assertCountEquals(AppLanguage.entries.size + MushafEdition.entries.size)
-        rule.onNodeWithContentDescription("English").performScrollTo().performClick()
+        rule.onNodeWithText("English").performScrollTo().performClick()
         // The page re-renders in English and stays open.
         waitForText(EnglishStrings.mushafEditionLabel)
         assertEquals("en", localeManager.applicationLocales.toLanguageTags())
-        rule.onNodeWithContentDescription("Deutsch").performScrollTo().performClick()
+        rule.onNodeWithText("Deutsch").performScrollTo().performClick()
         waitForText(GermanStrings.mushafEditionLabel)
         assertEquals("de", localeManager.applicationLocales.toLanguageTags())
         rule.onNodeWithText(GermanStrings.mushafEditionName(MushafEdition.V2)).performScrollTo().performClick()
         val container = (rule.activity.application as HafizApp).container
         rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().mushafEdition } == MushafEdition.V2 }
-        rule.onNodeWithContentDescription(GermanStrings.back).performClick()
+        rule.onNodeWithContentDescription(GermanStrings.close).performClick()
         waitForText(GermanStrings.statistics)
     }
 
@@ -216,7 +237,7 @@ class NavigationTest {
         rule.onNodeWithText("Phosphor Icons · Hugeicons").performScrollTo().assertIsDisplayed().assertHasClickAction()
         rule.onNodeWithText("AlrazyLabs").performScrollTo().assertIsDisplayed().assertHasNoClickAction()
         rule.onNodeWithText(ArabicStrings.developerName).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription(ArabicStrings.back).performClick()
+        rule.onNodeWithContentDescription(ArabicStrings.close).performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText(ArabicStrings.creditsTanzil).fetchSemanticsNodes().isEmpty() }
     }
 }

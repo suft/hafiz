@@ -78,6 +78,8 @@ data class QuizColors(
     /** Very light container tints of the first four answer options, so neighbouring options are easy to tell apart. */
     val optionTints: List<Color>,
     val gold: Color,
+    /** Amber of the surahs that need review: weaker than "wrong", which a surah on the map is not. */
+    val review: Color,
 )
 
 private val LightScheme = lightColorScheme(
@@ -146,6 +148,7 @@ private val LightQuiz = QuizColors(
     wrong = Color(0xFFC0362C),
     wrongContainer = Color(0xFFFBE1DE),
     gold = Color(0xFFB8892A),
+    review = Color(0xFF8A5300),
 )
 
 private val DarkQuiz = QuizColors(
@@ -156,6 +159,7 @@ private val DarkQuiz = QuizColors(
     wrong = Color(0xFFFFB4AB),
     wrongContainer = Color(0xFF5F1F19),
     gold = Color(0xFFE6C26B),
+    review = Color(0xFFFFB95C),
 )
 
 private val HafizShapes = Shapes(
@@ -213,18 +217,30 @@ private fun typography(language: AppLanguage): Typography {
     )
 }
 
-/** Style for Quranic text. */
-fun quranTextStyle(size: Int): TextStyle = TextStyle(
-    fontFamily = QuranFont,
-    fontSize = size.sp,
-    lineHeight = (size * 2.45).sp,
-    // Ayah text stays right-to-left inside an LTR layout.
-    textDirection = TextDirection.Rtl,
-    localeList = LocaleList("ar"),
-)
+/** Quran text is never drawn larger than this on screen (size × system font scale), so a verse still fits the width. */
+const val QURAN_MAX_EFFECTIVE_SP = 48f
 
-/** Quran text of a Next Ayah answer at [size] sp. */
-fun nextAyahOptionStyle(size: Int): TextStyle = quranTextStyle(size).copy(lineHeight = (size * 40f / 17f).sp)
+/**
+ * Style for Quranic text of [size] sp. [fontScale] is the system font scale (`LocalDensity.current.fontScale`): the
+ * size shrinks so that size × scale stays within [QURAN_MAX_EFFECTIVE_SP].
+ */
+fun quranTextStyle(size: Int, fontScale: Float = 1f): TextStyle {
+    val sp = minOf(size.toFloat(), QURAN_MAX_EFFECTIVE_SP / fontScale)
+    return TextStyle(
+        fontFamily = QuranFont,
+        fontSize = sp.sp,
+        lineHeight = (sp * 2.45f).sp,
+        // Ayah text stays right-to-left inside an LTR layout.
+        textDirection = TextDirection.Rtl,
+        localeList = LocaleList("ar"),
+    )
+}
+
+/** Quran text of a Next Ayah answer at [size] sp, capped like [quranTextStyle]. */
+fun nextAyahOptionStyle(size: Int, fontScale: Float = 1f): TextStyle {
+    val sp = minOf(size.toFloat(), QURAN_MAX_EFFECTIVE_SP / fontScale)
+    return quranTextStyle(size, fontScale).copy(lineHeight = (sp * 40f / 17f).sp)
+}
 
 // ---------------------------------------------------------------- theme
 

@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -122,7 +123,10 @@ fun AppTopBar(
     )
 }
 
-/** A big tappable card used for menu entries; [badge] (with [badgeLabel] beside or under it) shows the progress. */
+/**
+ * A big tappable card used for menu entries; [badge] (with [badgeLabel] beside or under it) shows the progress. The
+ * chevron is always drawn. An [unavailable] card (its data failed to load) is dimmed and says it can be retried.
+ */
 @Composable
 fun MenuCard(
     icon: ImageVector,
@@ -131,6 +135,7 @@ fun MenuCard(
     badge: String?,
     badgeLabel: String?,
     onClick: () -> Unit,
+    unavailable: Boolean = false,
 ) {
     // With a large system font the trailing badge squeezes the title into one-word lines; put it under the text.
     val largeText = LocalDensity.current.fontScale >= 1.5f
@@ -138,7 +143,7 @@ fun MenuCard(
     Card(
         onClick = onClick,
         interactionSource = source,
-        modifier = Modifier.fillMaxWidth().pressScale(source),
+        modifier = Modifier.fillMaxWidth().pressScale(source).then(if (unavailable) Modifier.alpha(0.6f) else Modifier),
         colors = hafizCardColors(),
         shape = MaterialTheme.shapes.large,
     ) {
@@ -157,7 +162,11 @@ fun MenuCard(
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (unavailable) LocalStrings.current.unavailableTapToRetry else subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (largeText && badge != null) {
                     Text(
                         if (badgeLabel != null) "$badge $badgeLabel" else badge,
@@ -174,13 +183,11 @@ fun MenuCard(
                     }
                 }
             }
-            if (badge == null) {
-                Icon(
-                    HafizIcons.Chevron,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Icon(
+                HafizIcons.Chevron,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -282,7 +289,10 @@ fun Modifier.pressScale(interactionSource: InteractionSource): Modifier {
     }
 }
 
-/** A determinate progress bar with rounded ends and no end-of-track dot. */
+/**
+ * A determinate progress bar with rounded ends and no end-of-track dot. [marker] (0–1 of the width) draws a thin
+ * vertical line, e.g. where a level counts as mastered; it is mirrored in right-to-left layouts.
+ */
 @Composable
 fun RoundedProgressBar(
     progress: () -> Float,
@@ -290,15 +300,28 @@ fun RoundedProgressBar(
     height: Dp = 6.dp,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-) = LinearProgressIndicator(
-    progress = progress,
-    modifier = modifier.fillMaxWidth().height(height),
-    color = color,
-    trackColor = trackColor,
-    strokeCap = StrokeCap.Round,
-    gapSize = 0.dp,
-    drawStopIndicator = {},
-)
+    marker: Float? = null,
+) {
+    val markerColor = MaterialTheme.colorScheme.onSurface
+    LinearProgressIndicator(
+        progress = progress,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .drawWithContent {
+                drawContent()
+                if (marker != null) {
+                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width * (1f - marker) else size.width * marker
+                    drawLine(markerColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                }
+            },
+        color = color,
+        trackColor = trackColor,
+        strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+    )
+}
 
 /** Local epoch day that updates at midnight, on a clock or time-zone change, and whenever the screen resumes. */
 @Composable

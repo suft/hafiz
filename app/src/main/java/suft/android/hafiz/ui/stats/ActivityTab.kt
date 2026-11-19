@@ -15,14 +15,20 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -37,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import suft.android.hafiz.data.Progress
 import suft.android.hafiz.data.RoundRecord
 import suft.android.hafiz.domain.GameMode
+import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Level
 import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.domain.Quran
@@ -74,6 +81,14 @@ internal fun ActivityTab(
     val regular = remember(rounds) {
         rounds.filterIsInstance<LevelRound>().filter { it.mode == GameMode.Regular && !it.level.practice }
     }
+    // One chart per style: the chance level and the difficulty differ, so mixed styles would not compare.
+    val styles = remember(regular) {
+        GameStyle.entries.filter { style -> regular.count { it.level.style == style } >= 2 }
+    }
+    var chartStyleKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val chartStyle = styles.firstOrNull { it.key == chartStyleKey }
+        ?: styles.firstOrNull { it == regular.firstOrNull()?.level?.style }
+        ?: styles.firstOrNull()
 
     LazyColumn(
         state = listState,
@@ -111,9 +126,30 @@ internal fun ActivityTab(
             return@LazyColumn
         }
 
-        if (regular.size >= 2) {
+        if (chartStyle != null) {
             item { SectionHeader(strings.scoreTrend) }
-            item { ScoreTrendChart(regular.asReversed()) }
+            if (styles.size >= 2) {
+                item {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        for (style in styles) {
+                            FilterChip(
+                                selected = style == chartStyle,
+                                onClick = { chartStyleKey = style.key },
+                                label = { Text(strings.styleTitle(style)) },
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                ScoreTrendChart(
+                    regular.filter { it.level.style == chartStyle }.asReversed(),
+                    chance = 100 / chartStyle.optionCount,
+                )
+            }
         }
 
         item { SectionHeader(strings.recentRounds) }
@@ -150,10 +186,10 @@ private fun StatTile(value: Int, label: String, modifier: Modifier) {
     }
 }
 
-/** [rounds] oldest first. */
+/** [rounds] oldest first, all of one style; [chance] is the percentage a guesser would score in it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ScoreTrendChart(rounds: List<LevelRound>) {
+private fun ScoreTrendChart(rounds: List<LevelRound>, chance: Int) {
     val strings = LocalStrings.current
     val quizColors = LocalQuizColors.current
     val scheme = MaterialTheme.colorScheme
@@ -163,7 +199,8 @@ private fun ScoreTrendChart(rounds: List<LevelRound>) {
     val guides = intArrayOf(0, 50, 100)
     val labels = guides.map { measurer.measure(strings.percent(it), labelStyle) }
     fun percentOf(r: RoundRecord) = r.score * 100 / r.total.coerceAtLeast(1)
-    val description = strings.scoreTrendDescription(percentOf(rounds.first().record), percentOf(rounds.last().record))
+    val description = strings.scoreTrendDescription(percentOf(rounds.first().record), percentOf(rounds.last().record)) +
+        ", ${strings.guessingLevel} ${strings.percent(chance)}"
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = hafizCardColors(),
@@ -189,6 +226,13 @@ private fun ScoreTrendChart(rounds: List<LevelRound>) {
                 val left = if (rtl) size.width - inset - label.size.width else inset
                 drawText(label, topLeft = Offset(left, y - label.size.height / 2f))
             }
+            // The level a guesser would reach: the score has to rise above it to say anything.
+            val chanceY = inset + plotHeight * (1f - chance / 100f)
+            drawLine(
+                scheme.outline, Offset(at(plotStart), chanceY), Offset(at(plotEnd), chanceY),
+                strokeWidth = 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+            )
 
             val step = (plotEnd - plotStart) / (rounds.size - 1)
             val points = rounds.mapIndexed { i, round ->
@@ -219,6 +263,7 @@ private fun ScoreTrendChart(rounds: List<LevelRound>) {
         ) {
             LegendEntry(quizColors.correct, strings.mastered, LegendMarker.Dot)
             LegendEntry(scheme.secondary, strings.notMastered, LegendMarker.Ring)
+            LegendEntry(scheme.outline, strings.guessingLevel, LegendMarker.Dash)
         }
     }
 }

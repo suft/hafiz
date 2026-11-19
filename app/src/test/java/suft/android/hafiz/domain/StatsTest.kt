@@ -25,4 +25,10 @@ class StatsTest {
         assertEquals(57, Score(57, 43).percent)
         assertEquals(0, Score().percent)
     }
+
+    @Test
+    fun reviewSurahsStalestFirst() {
+        val scores = mapOf(1 to Score(1, 1), 2 to Score(1, 1))
+        assertEquals(listOf(2, 1), Stats.reviewSurahs(scores, mapOf(1 to 10L, 2 to 5L)))
+    }
 }

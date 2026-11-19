@@ -4,6 +4,7 @@ import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
@@ -15,20 +16,38 @@ class ProgressTest {
     private val guess = GameStyle.GuessSurah
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** [n] answers on [day]. */
+    private fun Progress.answers(n: Int, day: Long, style: GameStyle = guess, surah: Int = 0, correct: Boolean = true) =
+        (1..n).fold(this) { p, _ -> p.withAnswer(style, surah, correct, day) }
+
     @Test
     fun dayStreaks() {
-        var p = Progress()
-        val expected = listOf(10L to 1, 10L to 1, 11L to 2, 14L to 1, 13L to 1)
-        for ((day, streak) in expected) {
-            p = p.withCompletedRound(RoundRecord("ayah:1-114", 5, 10, day = day))
-            assertEquals("after day $day", streak, p.dayStreak)
-        }
+        var p = Progress().answers(9, day = 1)
+        assertEquals(0, p.dayStreak)
+        p = p.answers(1, day = 1)
+        assertEquals(1, p.dayStreak)
+        // Day 2 is missed and forgiven.
+        p = p.answers(10, day = 3)
+        assertEquals(2, p.dayStreak)
+        // Day 4 and 5 are missed: the streak restarts.
+        p = p.answers(10, day = 6)
+        assertEquals(1, p.dayStreak)
         assertEquals(2, p.bestDayStreak)
-        assertEquals(13L, p.lastStreakDay)
+        assertEquals(6L, p.lastStreakDay)
+        assertTrue(p.currentDayStreak(p.lastStreakDay + 2) > 0)
+        assertEquals(0, p.currentDayStreak(p.lastStreakDay + 3))
     }
 
     @Test
-    fun answersDoNotMoveStreak() {
+    fun finishedRoundsDoNotMoveStreak() {
+        val p = Progress().withCompletedRound(RoundRecord("ayah:1-114", 5, 10, day = 10))
+        assertEquals(0, p.dayStreak)
+        assertEquals(1, p.roundsCompleted)
+        assertEquals(10L, p.levelLastDay.getValue(GameMode.Regular.key).getValue("ayah:1-114"))
+    }
+
+    @Test
+    fun answersCountPerDay() {
         var p = Progress().withAnswer(guess, 0, true, day = 10).withAnswer(guess, 0, true, day = 10)
         assertEquals(2, p.answersToday(10))
         assertEquals(0, p.dayStreak)
@@ -44,10 +63,41 @@ class ProgressTest {
     }
 
     @Test
+    fun surahWindowKeepsLastTen() {
+        val p = Progress().answers(2, day = 1, correct = false).answers(10, day = 1)
+        assertEquals(Score(10, 0), p.surahScores().getValue(0))
+        assertEquals(12, p.totalCorrect + p.totalWrong)
+    }
+
+    @Test
+    fun legacySurahHistoryFillsWindow() {
+        val legacy = Progress(surahCorrect = mapOf(0 to 6), surahWrong = mapOf(0 to 4))
+        assertEquals(Score(6, 4), legacy.surahScores().getValue(0))
+        // Two new correct answers: 8 older answers fill the rest in their 6 : 4 ratio (4.8 -> 5 correct, 3 wrong).
+        val next = legacy.answers(2, day = 1)
+        assertEquals(Score(7, 3), next.surahScores().getValue(0))
+    }
+
+    @Test
+    fun positionAnswersSkipSurahStrength() {
+        val p = Progress().withAnswer(GameStyle.AyahPosition, 0, true, day = 1)
+        assertEquals(1, p.totalCorrect)
+        assertTrue(p.surahScores().isEmpty())
+    }
+
+    @Test
+    fun resetSurahKeepsTotals() {
+        val p = Progress().answers(3, day = 1).answers(2, day = 1, surah = 5).withoutSurah(0)
+        assertEquals(setOf(5), p.surahScores().keys)
+        assertEquals(5, p.totalCorrect)
+    }
+
+    @Test
     fun currentDayStreakExpires() {
         val p = Progress(lastStreakDay = 11, dayStreak = 2)
         assertEquals(2, p.currentDayStreak(12))
-        assertEquals(0, p.currentDayStreak(13))
+        assertEquals(2, p.currentDayStreak(13))
+        assertEquals(0, p.currentDayStreak(14))
         assertEquals(0, Progress().currentDayStreak(5))
     }
 
@@ -150,7 +200,7 @@ class ProgressTest {
         assertEquals(2, stats.played)
         assertEquals(5, stats.average)
         assertEquals(2, p.roundsCompleted)
-        assertEquals(2, p.dayStreak)
+        assertEquals(0, p.dayStreak)
         assertEquals(3, p.recentRounds.first().score)
     }
 
@@ -159,7 +209,7 @@ class ProgressTest {
         val p = Progress().withRevelationGame(3, 5, day = 10).withRevelationGame(2, 5, day = 11)
         assertEquals(3, p.best("revelation"))
         assertEquals(2, p.roundsCompleted)
-        assertEquals(2, p.dayStreak)
+        assertEquals(0, p.dayStreak)
         val last = p.recentRounds.first()
         assertEquals("revelation", last.mode)
         assertEquals("revelation", last.levelId)
@@ -186,14 +236,11 @@ class ProgressTest {
     @Test
     fun forwardSkewedClockRecovers() {
         // A clock that was wrong (far in the future) once must not freeze today's counters and streak.
-        var p = Progress()
-            .withCompletedRound(RoundRecord("ayah:1-114", 5, 10, day = 1000))
-            .withAnswer(guess, 0, true, day = 1000)
-        p = p.withAnswer(guess, 0, true, day = 10)
-        assertEquals(1, p.answersToday(10))
+        var p = Progress().answers(10, day = 1000)
+        p = p.answers(10, day = 10)
+        assertEquals(10, p.answersToday(10))
 
-        p = p.withCompletedRound(RoundRecord("ayah:1-114", 5, 10, day = 10))
-        p = p.withCompletedRound(RoundRecord("ayah:1-114", 5, 10, day = 11))
+        p = p.answers(10, day = 11)
         assertEquals(2, p.dayStreak)
         assertEquals(2, p.currentDayStreak(11))
     }

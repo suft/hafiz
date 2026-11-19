@@ -8,17 +8,20 @@ import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import suft.android.hafiz.audio.AudioCache
 import suft.android.hafiz.data.Progress
@@ -40,7 +43,11 @@ class HafizApp : Application() {
     }
 }
 
+/** A bundled asset that is parsed at startup and can fail on its own. */
+enum class Asset { Quran, Mutashabihat, MushafLayout }
+
 /** Manual dependency container — the app is small enough not to need a DI framework. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppContainer(
     context: Context,
     progressFile: File = context.applicationContext.dataStoreFile(PROGRESS_FILE),
@@ -53,39 +60,77 @@ class AppContainer(
             CoroutineExceptionHandler { _, e -> Log.e("Hafiz", "Background task failed", e) },
     )
 
-    private val _assetsFailed = MutableStateFlow(false)
+    private val _failedAssets = MutableStateFlow<Set<Asset>>(emptySet())
 
-    /** True once a bundled asset failed to parse: the app shows an error instead of loading forever. */
-    val assetsFailed: StateFlow<Boolean> = _assetsFailed.asStateFlow()
+    /** The bundled assets that failed to parse: the app shows an error or a retry instead of loading forever. */
+    val failedAssets: StateFlow<Set<Asset>> = _failedAssets.asStateFlow()
 
-    /** Parsed once, off the main thread, at startup (`null` while loading). */
-    val quran: StateFlow<Quran?> = flow<Quran?> {
-        emit(appContext.assets.open(QURAN_ASSET).let(QuranXmlParser::parse))
-    }
-        .flowOn(Dispatchers.IO)
-        .catch { e -> assetFailed(e) }
-        .stateIn(appScope, SharingStarted.Eagerly, null)
+    private val quranAttempt = MutableStateFlow(0)
+    private val extrasAttempt = MutableStateFlow(0)
 
-    /** Similar-ayah pairs used for wrong options (Mutashabihat mode fully, the other modes for one option), parsed once the Quran is loaded (`null` until then). */
-    val mutashabihat: StateFlow<Mutashabihat?> = quran.filterNotNull()
-        .map<Quran, Mutashabihat?> { q -> appContext.assets.open(MUTASHABIHAT_ASSET).use { Mutashabihat.parse(it, q) } }
-        .flowOn(Dispatchers.IO)
-        .catch { e -> assetFailed(e) }
-        .stateIn(appScope, SharingStarted.Eagerly, null)
-
-    /** Both editions' layouts (Where's the Ayah? questions), parsed once the Quran is loaded (`null` until then). */
-    val mushafLayouts: StateFlow<Map<MushafEdition, MushafLayout>?> = quran.filterNotNull()
-        .map<Quran, Map<MushafEdition, MushafLayout>?> { q ->
-            MushafEdition.entries.associateWith { e -> appContext.assets.open(e.asset).use { MushafLayout.parse(it, q) } }
+    /** Parsed once, off the main thread, at startup (`null` while loading or after a failure). */
+    val quran: StateFlow<Quran?> = quranAttempt
+        .flatMapLatest {
+            flow<Quran?> {
+                emit(null)
+                emit(appContext.assets.open(QURAN_ASSET).let(QuranXmlParser::parse))
+            }
+                .flowOn(Dispatchers.IO)
+                .catch { e -> assetFailed(Asset.Quran, e); emit(null) }
         }
-        .flowOn(Dispatchers.IO)
-        .catch { e -> assetFailed(e) }
         .stateIn(appScope, SharingStarted.Eagerly, null)
 
-    private fun assetFailed(e: Throwable) {
-        Log.e("Hafiz", "Bundled asset failed to load", e)
-        _assetsFailed.value = true
+    /** Similar-ayah pairs used for wrong options (Mutashabihat mode fully, the other modes for one option), parsed once the Quran is loaded (`null` until then or after a failure). */
+    val mutashabihat: StateFlow<Mutashabihat?> = afterQuran(Asset.Mutashabihat) { q ->
+        appContext.assets.open(MUTASHABIHAT_ASSET).use { Mutashabihat.parse(it, q) }
     }
+
+    /** Both editions' layouts (Where's the Ayah? questions), parsed once the Quran is loaded (`null` until then or after a failure). */
+    val mushafLayouts: StateFlow<Map<MushafEdition, MushafLayout>?> = afterQuran(Asset.MushafLayout) { q ->
+        MushafEdition.entries.associateWith { e -> appContext.assets.open(e.asset).use { MushafLayout.parse(it, q) } }
+    }
+
+    /**
+     * Parses an asset that needs the Quran. A failure is recorded and ends only that attempt, so [retryAssets] can
+     * try again.
+     */
+    private fun <T : Any> afterQuran(asset: Asset, parse: (Quran) -> T): StateFlow<T?> =
+        quran.combine(extrasAttempt) { q, _ -> q }
+            .flatMapLatest { q ->
+                if (q == null) {
+                    flowOf(null)
+                } else {
+                    flow<T?> { emit(parse(q)) }
+                        .flowOn(Dispatchers.IO)
+                        .catch { e -> assetFailed(asset, e); emit(null) }
+                }
+            }
+            .stateIn(appScope, SharingStarted.Eagerly, null)
+
+    private fun assetFailed(asset: Asset, e: Throwable) {
+        Log.e("Hafiz", "Bundled asset $asset failed to load", e)
+        _failedAssets.value += asset
+    }
+
+    /** Tries the assets that failed again. */
+    fun retryAssets() {
+        val failed = _failedAssets.value
+        _failedAssets.value = emptySet()
+        if (Asset.Quran in failed) quranAttempt.value++
+        extrasAttempt.value++
+    }
+
+    /** The look-alike data once loaded; null once it failed to load (or the Quran did). */
+    suspend fun awaitMutashabihat(): Mutashabihat? =
+        combine(mutashabihat, failedAssets) { value, failed -> value to failed }
+            .first { (value, failed) -> value != null || Asset.Mutashabihat in failed || Asset.Quran in failed }
+            .first
+
+    /** The mushaf layouts once loaded; null once they failed to load (or the Quran did). */
+    suspend fun awaitMushafLayouts(): Map<MushafEdition, MushafLayout>? =
+        combine(mushafLayouts, failedAssets) { value, failed -> value to failed }
+            .first { (value, failed) -> value != null || Asset.MushafLayout in failed || Asset.Quran in failed }
+            .first
 
     val progress = ProgressRepository(createProgressStore(progressFile))
 

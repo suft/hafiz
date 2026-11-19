@@ -22,6 +22,8 @@ data class Question(
     /** Answers; for [GameStyle.AyahPosition], the two [PageSide] labels in entry order. */
     val options: List<String>,
     val correctOption: Int,
+    /** Mushaf page the shown ayah starts on; only for [GameStyle.AyahPosition]. */
+    val page: Int? = null,
 ) {
     /** (surahNumber, ayahNumber) pairs, both 1-based — what the audio player needs. */
     val recitation: List<Pair<Int, Int>>
@@ -68,6 +70,10 @@ class QuestionGenerator(
     /** Pool indices still to deal from the current shuffle, and the ones dealt last. */
     private val deck = ArrayDeque<Int>()
     private val recent = ArrayDeque<Int>()
+
+    /** Review rounds: how many questions were dealt, to rotate through [Level.reviewSurahs]. */
+    private var turn = 0
+
     private val window: Int by lazy {
         val span = if (level.practice) level.questionsPerRound else RECENT_MEMORY
         if (promptPool.size > span) span - 1 else 1
@@ -89,6 +95,7 @@ class QuestionGenerator(
      * round of prompts only the one just dealt is avoided, so every round is reshuffled.
      */
     private fun nextPrompt(): IntRange {
+        if (level.reviewSurahs.isNotEmpty()) return nextReviewPrompt()
         if (deck.isEmpty()) deck.addAll(promptPool.indices.shuffled(random))
         val pick = deck.indexOfFirst { it !in recent }.coerceAtLeast(0)
         val prompt = deck.removeAt(pick)
@@ -97,8 +104,24 @@ class QuestionGenerator(
         return promptPool[prompt]
     }
 
+    /** One question per weak surah in the given order; within a surah, a prompt not dealt lately. */
+    private fun nextReviewPrompt(): IntRange {
+        val surah = level.reviewSurahs[turn++ % level.reviewSurahs.size]
+        val ofSurah = promptPool.indices.filter { quran.surahOf(promptPool[it].first).index == surah }
+        val prompt = ofSurah.filter { it !in recent }.ifEmpty { ofSurah }.random(random)
+        recent.addLast(prompt)
+        while (recent.size > window) recent.removeFirst()
+        return promptPool[prompt]
+    }
+
     /** Every prompt this level can deal. 1:1 is not a guess-the-surah prompt: it is the bismillah that opens 112 more. */
     internal fun allPrompts(): List<IntRange> {
+        if (level.reviewSurahs.isNotEmpty()) {
+            return level.reviewSurahs.distinct().flatMap { s ->
+                val surah = quran.surahs[s]
+                (surah.firstAyah..surah.lastAyah).filter { !quran.isLastOfSurah(it) }.map { it..it }
+            }
+        }
         val prompts = if (level.openings) {
             level.surahRange.map { quran.surahs[it].firstAyah.let { f -> f..f + 1 } }
         } else {
@@ -292,7 +315,8 @@ class QuestionGenerator(
     // ---------------------------------------------------------------- where's the ayah
 
     private fun positionQuestion(shown: IntRange): Question {
-        val side = checkNotNull(layout).side(shown.first)
+        val layout = checkNotNull(layout)
+        val side = layout.side(shown.first)
         return Question(
             style = GameStyle.AyahPosition,
             shownAyahs = shown,
@@ -303,6 +327,7 @@ class QuestionGenerator(
             // Not shuffled: the options are positional.
             options = PageSide.entries.map { it.label(language) },
             correctOption = side.ordinal,
+            page = layout.page(shown.first),
         )
     }
 

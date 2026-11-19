@@ -19,7 +19,7 @@ data class RunStats(val played: Int, val totalScore: Int, val best: Int, val bes
 
 data class SurahScore(val surahIndex: Int, val score: Score)
 
-enum class SurahTier { NotPractised, Weak, Fair, Strong }
+enum class SurahTier { NotPractised, Few, Weak, Fair, Strong }
 
 object Stats {
     const val FAIR_PERCENT = 60
@@ -28,9 +28,25 @@ object Stats {
     const val STRONGEST_LIMIT = 10
     const val REVIEW_LIMIT = 10
 
-    /** Colour bucket for the surah map: no answers → NotPractised, <60 % Weak, <90 % Fair, else Strong. */
+    /** Fewer answers than this on a surah say too little to colour it: it shows as [SurahTier.Few]. */
+    const val TIER_MIN_ANSWERS = 5
+
+    /** The overall accuracy is shown only from this many answers on. */
+    const val OVERALL_MIN_ANSWERS = 20
+
+    /** A style's accuracy is shown only from this many answers on. */
+    const val STYLE_MIN_ANSWERS = 10
+
+    /** "No mistakes so far" is only said after this many answers across all surahs. */
+    const val NO_MISTAKES_MIN_ANSWERS = 30
+
+    /**
+     * Colour bucket for the surah map: no answers → NotPractised, under [TIER_MIN_ANSWERS] → Few, then
+     * <60 % Weak, <90 % Fair, else Strong.
+     */
     fun tier(score: Score?): SurahTier = when {
         score == null || score.total == 0 -> SurahTier.NotPractised
+        score.total < TIER_MIN_ANSWERS -> SurahTier.Few
         score.percent < FAIR_PERCENT -> SurahTier.Weak
         score.percent < STRONG_PERCENT -> SurahTier.Fair
         else -> SurahTier.Strong
@@ -69,6 +85,10 @@ object Stats {
             )
             .take(limit)
             .toList()
+
+    /** The [weakestFirst] surahs of one review round, the one practised longest ago (in [lastDay]) first. */
+    fun reviewSurahs(scores: Map<Int, Score>, lastDay: Map<Int, Long>, limit: Int = REVIEW_LIMIT): List<Int> =
+        weakestFirst(scores, limit).map { it.surahIndex }.sortedBy { lastDay[it] ?: Long.MIN_VALUE }
 
     private fun smoothedAccuracy(s: Score): Double = (s.correct + 1.0) / (s.total + 2)
 }

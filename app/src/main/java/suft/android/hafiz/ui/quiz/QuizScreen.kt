@@ -13,12 +13,21 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -65,7 +74,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +83,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -129,6 +136,8 @@ import suft.android.hafiz.ui.theme.quranTextStyle
 /** Share of the body height the options pane takes on portrait screens. */
 private const val OPTIONS_HEIGHT_FRACTION = 0.45f
 
+private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=suft.android.hafiz"
+
 @Composable
 fun QuizScreen(
     container: AppContainer,
@@ -137,6 +146,8 @@ fun QuizScreen(
     mode: GameMode,
     onBack: () -> Unit,
     onMainMenu: () -> Unit,
+    onNextLevel: (() -> Unit)? = null,
+    onPractiseNext: (() -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
     // A per-app language change from system settings does not recreate the activity (see `MainActivity`); the
@@ -145,8 +156,19 @@ fun QuizScreen(
     LaunchedEffect(vm, strings.language) { vm.setLanguage(strings.language) }
     val state by vm.state.collectAsStateWithLifecycle()
     val playback by vm.playback.collectAsStateWithLifecycle()
+    val progress by container.progressState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    // Leaving mid-round asks first; the answers given so far are kept either way.
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    val inRound = !state.finished && (state.answered || state.number > 1)
+    // The handler stays enabled for the whole game and reads the live state when invoked: one that was enabled only
+    // after an answer did not take the back press from the NavHost's own handler, which left the round without asking.
+    BackHandler(enabled = !state.finished) {
+        val now = vm.state.value
+        if (!now.finished && (now.answered || now.number > 1)) confirmLeave = true else onBack()
+    }
 
     // Audio and the feedback timer run only while the screen is resumed: not in the background, not behind
     // another screen, not while the activity is paused.
@@ -155,7 +177,8 @@ fun QuizScreen(
         onPauseOrDispose { vm.setForeground(false) }
     }
     val touchExploration = rememberTouchExplorationEnabled()
-    LaunchedEffect(touchExploration) { vm.setAutoAdvance(!touchExploration) }
+    val autoAdvance = progress?.autoAdvance ?: true
+    LaunchedEffect(touchExploration, autoAdvance) { vm.setAutoAdvance(!touchExploration && autoAdvance) }
     val correctDelay = rememberAccessibleTimeout(QuizViewModel.CORRECT_DELAY_MS)
     val wrongDelay = rememberAccessibleTimeout(QuizViewModel.WRONG_DELAY_MS)
     LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
@@ -166,21 +189,55 @@ fun QuizScreen(
         )
         vm.playbackErrorShown()
     }
+    // Once, the first time a round starts with the recitation playing by itself: say so, and offer to turn it off.
+    // Keyed on the first question only, so marking the notice as shown does not cancel the snackbar.
+    val firstQuestionShown = state.number == 1 && state.question != null
+    LaunchedEffect(firstQuestionShown) {
+        if (!firstQuestionShown) return@LaunchedEffect
+        if (vm.state.value.autoPlay && container.progressState.value?.autoPlayNoticeShown == false) {
+            container.appScope.launch { container.progress.markAutoPlayNoticeShown() }
+            val result = snackbar.showSnackbar(
+                strings.autoPlayNotice,
+                actionLabel = strings.turnOff,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) vm.setAutoPlay(false)
+        }
+    }
 
     QuizContent(
         state = state,
         playback = playback,
         snackbar = snackbar,
-        onBack = onBack,
+        onBack = { if (inRound) confirmLeave = true else onBack() },
         onMainMenu = onMainMenu,
         onSelect = vm::select,
         onNext = vm::advanceNow,
+        onHoldFeedback = vm::holdFeedback,
         onTogglePlayback = vm::togglePlayback,
         onReciter = vm::setReciter,
         onAutoPlay = vm::setAutoPlay,
         onRestart = vm::restart,
         onShareResult = { shareScore(context, state, strings) },
+        onRetryAssets = container::retryAssets,
+        onNextLevel = onNextLevel,
+        onPractiseNext = onPractiseNext,
     )
+
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(strings.leaveRoundTitle) },
+            text = { Text(strings.leaveRoundBody) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    onBack()
+                }) { Text(strings.leave) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(strings.keepPlaying) } },
+        )
+    }
 }
 
 /** True while a screen reader with touch exploration (TalkBack) is on. */
@@ -235,11 +292,15 @@ internal fun QuizContent(
     onMainMenu: () -> Unit,
     onSelect: (Int) -> Unit,
     onNext: () -> Unit,
+    onHoldFeedback: () -> Unit,
     onTogglePlayback: () -> Unit,
     onReciter: (Reciter) -> Unit,
     onAutoPlay: (Boolean) -> Unit,
     onRestart: () -> Unit,
     onShareResult: () -> Unit,
+    onRetryAssets: () -> Unit,
+    onNextLevel: (() -> Unit)? = null,
+    onPractiseNext: (() -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
 
@@ -265,7 +326,25 @@ internal fun QuizContent(
             // One scroll state for the options pane, so it starts at the top on every question.
             val optionsScroll = rememberScrollState()
             LaunchedEffect(state.number) { optionsScroll.scrollTo(0) }
-            if (q != null) {
+            // A touch anywhere on the options while the answer is shown stops the feedback timer; "Next" moves on.
+            val holdFeedback = Modifier.pointerInput(onHoldFeedback) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    onHoldFeedback()
+                }
+            }
+            if (state.unavailable) {
+                Box(
+                    Modifier.fillMaxSize().clickable(role = Role.Button, onClick = onRetryAssets).padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        strings.unavailableTapToRetry,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else if (q != null) {
                 // Room for the snackbar, so the last option can be scrolled above it.
                 val snackbarSpace = if (snackbar.currentSnackbarData != null) 80.dp else 0.dp
                 val audio: @Composable () -> Unit = {
@@ -296,9 +375,27 @@ internal fun QuizContent(
                         Column(Modifier.fillMaxWidth()) {
                             if (slot.question.style == GameStyle.AyahPosition) {
                                 PageSideOptions(slot.question, slot.selected, select)
+                                val page = slot.question.page
+                                if (slot.selected != null && page != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        strings.pageInEdition(page, strings.mushafEditionName(state.mushafEdition)),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                                 Spacer(Modifier.height(8.dp))
                             } else {
                                 slot.question.options.forEachIndexed { i, text ->
+                                    // The correct option is scrolled into view when the answer is given, so it is
+                                    // never left off-screen in a long list or at large text sizes.
+                                    val requester = remember { BringIntoViewRequester() }
+                                    if (i == slot.question.correctOption) {
+                                        LaunchedEffect(slot.selected) {
+                                            if (slot.selected != null) requester.bringIntoView()
+                                        }
+                                    }
                                     OptionButton(
                                         text = text,
                                         tintIndex = i,
@@ -310,7 +407,9 @@ internal fun QuizContent(
                                         state = optionState(i, slot.question, slot.selected),
                                         onClick = { select(i) },
                                         marker = OptionMarker.Letter(strings.optionMarker(i)),
-                                        modifier = Modifier.testTag(QuizTestTags.option(i)),
+                                        modifier = Modifier
+                                            .bringIntoViewRequester(requester)
+                                            .testTag(QuizTestTags.option(i)),
                                     )
                                     Spacer(Modifier.height(8.dp))
                                 }
@@ -339,7 +438,7 @@ internal fun QuizContent(
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             audio()
                             Spacer(Modifier.height(8.dp))
-                            Column(Modifier.weight(1f).fillMaxWidth().indicatedVerticalScroll(optionsScroll).padding(end = 8.dp)) {
+                            Column(Modifier.weight(1f).fillMaxWidth().then(holdFeedback).indicatedVerticalScroll(optionsScroll).padding(end = 8.dp)) {
                                 options()
                                 Spacer(Modifier.height(4.dp + snackbarSpace))
                             }
@@ -382,6 +481,7 @@ internal fun QuizContent(
                                         Modifier.heightIn(max = optionsMaxHeight)
                                     },
                                 )
+                                .then(holdFeedback)
                                 .indicatedVerticalScroll(optionsScroll)
                                 .padding(end = 8.dp),
                         ) {
@@ -405,6 +505,8 @@ internal fun QuizContent(
             onShare = onShareResult,
             onBack = onBack,
             onMainMenu = onMainMenu,
+            onNextLevel = onNextLevel,
+            onPractiseNext = onPractiseNext,
         )
     }
 }
@@ -419,68 +521,25 @@ internal fun HapticFeedback.answer(correct: Boolean) =
 @Composable
 private fun ProgressHeader(state: QuizUiState, onNext: () -> Unit) {
     val strings = LocalStrings.current
-    val largeText = LocalDensity.current.fontScale >= 1.5f
-    // The "next" TextButton's 48dp touch target must not grow the row when it appears.
-    Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Announced politely when the answer is given: the question, then whether it was right.
-        val progressLabel =
-            if (state.mode.endless) strings.questionNumber(state.number) else strings.questionProgress(state.number, state.total)
-        val correct = state.selected != null && state.selected == state.question?.correctOption
-        Text(
-            progressLabel,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .weight(1f)
-                .semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    if (state.answered) {
-                        contentDescription = "$progressLabel, ${if (correct) strings.correctAnswer else strings.wrongAnswer}"
-                    }
-                },
-        )
-        if (!largeText && state.answered && !state.finished) NextButton(onNext)
-        if (state.mode.endless) {
-            val livesLeft = state.livesLeft.coerceAtLeast(0)
-            Row(
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .semantics { contentDescription = strings.livesLeft(livesLeft) },
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                repeat(state.mode.lives!!) { i ->
-                    if (i < livesLeft) {
-                        Icon(
-                            HafizIcons.LifeFull,
-                            contentDescription = null,
-                            tint = LocalQuizColors.current.wrong,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else {
-                        Icon(
-                            HafizIcons.LifeLost,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        }
-        PointsChip(state.score)
+    val q = state.question
+    val progressLabel =
+        if (state.mode.endless) strings.questionNumber(state.number) else strings.questionProgress(state.number, state.total)
+    val correct = state.selected != null && state.selected == q?.correctOption
+    val lives: (@Composable () -> Unit)? = if (state.mode.endless) {
+        { LivesRow(state) }
+    } else {
+        null
     }
-    if (largeText) {
-        // At large text the row has no room for "Next"; it gets a row of its own. The button is always laid out (but
-        // invisible, inert and hidden from screen readers until an answer is given), so the row keeps its height and
-        // nothing moves when it appears.
-        val visible = state.answered && !state.finished
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
-            NextButton(
-                onNext,
-                modifier = if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
-                enabled = visible,
-            )
-        }
-    }
+    RoundHeader(
+        label = progressLabel,
+        answered = state.answered,
+        correct = correct,
+        correctAnswerText = if (state.answered && q != null) q.options[q.correctOption] else null,
+        finished = state.finished,
+        score = state.score,
+        onNext = onNext,
+        lives = lives,
+    )
     Spacer(Modifier.height(8.dp))
     if (!state.mode.endless) {
         val reduce = rememberReduceMotion()
@@ -491,6 +550,92 @@ private fun ProgressHeader(state: QuizUiState, onNext: () -> Unit) {
             label = "progress",
         )
         RoundedProgressBar(progress = { animated }, height = 8.dp)
+    }
+}
+
+@Composable
+private fun LivesRow(state: QuizUiState) {
+    val strings = LocalStrings.current
+    val livesLeft = state.livesLeft.coerceAtLeast(0)
+    Row(
+        modifier = Modifier
+            .padding(end = 8.dp)
+            .semantics { contentDescription = strings.livesLeft(livesLeft) },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        repeat(state.mode.lives!!) { i ->
+            if (i < livesLeft) {
+                Icon(
+                    HafizIcons.LifeFull,
+                    contentDescription = null,
+                    tint = LocalQuizColors.current.wrong,
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                Icon(
+                    HafizIcons.LifeLost,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The header row shared by the quiz games: the progress label (announced politely when the answer is given: the
+ * question, whether it was right and, if not, the right answer), "Next" once answered, the optional [lives], and the
+ * running score. At large text "Next" gets a row of its own.
+ */
+@Composable
+internal fun RoundHeader(
+    label: String,
+    answered: Boolean,
+    correct: Boolean,
+    correctAnswerText: String?,
+    finished: Boolean,
+    score: Int,
+    onNext: () -> Unit,
+    lives: (@Composable () -> Unit)? = null,
+) {
+    val strings = LocalStrings.current
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    // The "next" TextButton's 48dp touch target must not grow the row when it appears.
+    Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .weight(1f)
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (answered) {
+                        contentDescription = if (correct) {
+                            "$label, ${strings.correctAnswer}"
+                        } else {
+                            "$label, ${strings.wrongAnswer}" +
+                                (correctAnswerText?.let { ", ${strings.correctAnswerIs(it)}" } ?: "")
+                        }
+                    }
+                },
+        )
+        if (!largeText && answered && !finished) NextButton(onNext)
+        lives?.invoke()
+        PointsChip(score)
+    }
+    if (largeText) {
+        // At large text the row has no room for "Next"; it gets a row of its own. The button is always laid out (but
+        // invisible, inert and hidden from screen readers until an answer is given), so the row keeps its height and
+        // nothing moves when it appears.
+        val visible = answered && !finished
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+            NextButton(
+                onNext,
+                modifier = if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+                enabled = visible,
+            )
+        }
     }
 }
 
@@ -583,7 +728,7 @@ private fun PromptBody(q: Question, size: Int) {
         Spacer(Modifier.height(10.dp))
         Text(
             text = prompt,
-            style = quranTextStyle(size),
+            style = quranTextStyle(size, LocalDensity.current.fontScale),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
@@ -623,6 +768,8 @@ private fun AudioBar(
     onAutoPlay: (Boolean) -> Unit,
 ) {
     val strings = LocalStrings.current
+    // Buffering still shows Pause: the recitation is on its way, and a tap stops it.
+    val pausable = status == PlaybackStatus.Playing || status == PlaybackStatus.Buffering
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = CircleShape,
@@ -632,8 +779,8 @@ private fun AudioBar(
             Box(contentAlignment = Alignment.Center) {
                 FilledIconButton(onClick = onToggle) {
                     Icon(
-                        if (status == PlaybackStatus.Playing) HafizIcons.Pause else HafizIcons.Play,
-                        contentDescription = if (status == PlaybackStatus.Playing) strings.pause else strings.listen,
+                        if (pausable) HafizIcons.Pause else HafizIcons.Play,
+                        contentDescription = if (pausable) strings.pause else strings.listen,
                     )
                 }
                 if (status == PlaybackStatus.Buffering) {
@@ -679,10 +826,11 @@ private fun AudioBar(
                 Modifier
                     .heightIn(min = 48.dp)
                     .toggleable(value = autoPlay, role = Role.Switch, onValueChange = onAutoPlay)
+                    .semantics { contentDescription = strings.autoPlayDescription }
                     .padding(end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(strings.autoPlay, style = MaterialTheme.typography.labelLarge)
+                Text(strings.autoPlay, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clearAndSetSemantics {})
                 Spacer(Modifier.width(4.dp))
                 Switch(checked = autoPlay, onCheckedChange = null)
             }
@@ -757,22 +905,27 @@ internal fun OptionButton(
     val container by animateColorAsState(
         when (state) {
             OptionState.Correct -> quizColors.correctContainer
-            OptionState.Wrong -> quizColors.wrongContainer
+            // Quran text keeps its normal background when wrong: a red wash behind the script hurts legibility.
+            OptionState.Wrong -> if (quranTextSize != null) {
+                quizColors.optionTints[tintIndex % quizColors.optionTints.size]
+            } else {
+                quizColors.wrongContainer
+            }
             else -> quizColors.optionTints[tintIndex % quizColors.optionTints.size]
         },
         label = "optionContainer",
     )
-    // The original blinked the correct answer; a gentle pulse does the same job, unless animations are off.
+    // The original blinked the correct answer; the border pulses three times, unless animations are off. The text
+    // never fades.
     val reduceMotion = rememberReduceMotion()
-    val pulse: State<Float>? = if (state == OptionState.Correct && !reduceMotion) {
-        rememberInfiniteTransition(label = "pulse").animateFloat(
-            initialValue = 1f,
-            targetValue = 0.45f,
-            animationSpec = infiniteRepeatable(tween(260), RepeatMode.Reverse),
-            label = "pulseAlpha",
-        )
-    } else {
-        null
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(state) {
+        if (state == OptionState.Correct && !reduceMotion) {
+            repeat(3) {
+                pulse.animateTo(0.25f, tween(260))
+                pulse.animateTo(1f, tween(260))
+            }
+        }
     }
     Button(
         onClick = onClick,
@@ -785,7 +938,7 @@ internal fun OptionButton(
             .alpha(if (state == OptionState.Dimmed) 0.7f else 1f),
         shape = RoundedCornerShape(18.dp),
         border = when (state) {
-            OptionState.Correct -> BorderStroke(2.dp, quizColors.correct)
+            OptionState.Correct -> BorderStroke(2.dp, quizColors.correct.copy(alpha = pulse.value))
             OptionState.Wrong -> BorderStroke(2.dp, quizColors.wrong)
             else -> null
         },
@@ -841,12 +994,12 @@ internal fun OptionButton(
             Text(
                 text = text,
                 style = if (quranTextSize != null) {
-                    nextAyahOptionStyle(quranTextSize)
+                    nextAyahOptionStyle(quranTextSize, LocalDensity.current.fontScale)
                 } else {
                     MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 },
                 textAlign = TextAlign.Center,
-                modifier = labelModifier.graphicsLayer { alpha = pulse?.value ?: 1f },
+                modifier = labelModifier,
             )
         }
         if (stacked && marker != null) {
@@ -884,6 +1037,8 @@ private fun ResultDialog(
     onShare: () -> Unit,
     onBack: () -> Unit,
     onMainMenu: () -> Unit,
+    onNextLevel: (() -> Unit)?,
+    onPractiseNext: (() -> Unit)?,
 ) {
     val strings = LocalStrings.current
     val mastery = state.level.masteryScore
@@ -901,10 +1056,15 @@ private fun ResultDialog(
         // Back and the system gesture close the dialog like the title-bar back arrow; a tap outside must not.
         onDismissRequest = onBack,
         properties = DialogProperties(dismissOnClickOutside = false),
-        icon = { TrophyBadge() },
+        // A finished endless run is a neutral result; the trophy is for a new record.
+        icon = if (!endless || state.isNewRecord) {
+            { TrophyBadge() }
+        } else {
+            null
+        },
         title = {
             Text(
-                if (endless) strings.gameOver else strings.resultTitle,
+                strings.resultTitle,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -953,8 +1113,24 @@ private fun ResultDialog(
                 Spacer(Modifier.height(16.dp))
                 // One column of full-width buttons: four buttons in two cramped rows wrapped badly at large font sizes.
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(strings.retry) }
-                    OutlinedButton(onClick = onShare, modifier = Modifier.fillMaxWidth()) { Text(strings.shareResult) }
+                    // The next step is the primary button; Retry steps back to outlined beside it.
+                    val nextLevelStep = onNextLevel != null && !endless && !practice && state.score >= mastery
+                    val practiseStep = practice && onPractiseNext != null
+                    if (nextLevelStep) {
+                        Button(onClick = onNextLevel, modifier = Modifier.fillMaxWidth()) { Text(strings.nextLevel) }
+                    } else if (practiseStep) {
+                        Button(onClick = onPractiseNext, modifier = Modifier.fillMaxWidth()) {
+                            Text(strings.practiseNextWeak)
+                        }
+                    }
+                    if (nextLevelStep || practiseStep) {
+                        OutlinedButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(strings.retry) }
+                    } else {
+                        Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(strings.retry) }
+                    }
+                    if (state.score > 0) {
+                        OutlinedButton(onClick = onShare, modifier = Modifier.fillMaxWidth()) { Text(strings.shareResult) }
+                    }
                     TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             when {
@@ -1007,7 +1183,7 @@ private fun shareScore(context: Context, state: QuizUiState, strings: Strings) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, strings.appName)
-        putExtra(Intent.EXTRA_TEXT, text)
+        putExtra(Intent.EXTRA_TEXT, text + "\n" + PLAY_STORE_URL)
     }
     context.startActivity(Intent.createChooser(send, strings.shareResult))
 }

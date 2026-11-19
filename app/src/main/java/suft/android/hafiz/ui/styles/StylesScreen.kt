@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import suft.android.hafiz.Asset
 import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
@@ -40,12 +43,21 @@ fun StylesScreen(
     mode: GameMode,
     onBack: () -> Unit,
     onPick: (GameStyle) -> Unit,
+    failedAssets: Set<Asset>,
+    onRetryAssets: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     val strings = LocalStrings.current
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { AppTopBar(title = strings.gameModeTitle(mode), onBack = onBack) },
+        topBar = {
+            AppTopBar(
+                title = strings.gameModeTitle(mode),
+                onBack = onBack,
+                actions = { IconButton(onClick = onHelp) { Icon(HafizIcons.Help, contentDescription = strings.howToPlay) } },
+            )
+        },
     ) { padding ->
         val dir = LocalLayoutDirection.current
         // The bottom inset goes inside the scrolled column, so the content scrolls under the navigation bar.
@@ -79,15 +91,23 @@ fun StylesScreen(
                         badgeLabel = strings.best
                     } else {
                         badge = strings.fraction(progress.mastered(levels), levels.size)
-                        badgeLabel = strings.mastered
+                        badgeLabel = strings.levelsMastered
                     }
+                    val unavailable = style == GameStyle.AyahPosition && Asset.MushafLayout in failedAssets
                     MenuCard(
                         icon = style.icon,
                         title = strings.styleTitle(style),
                         subtitle = strings.styleSubtitle(style),
                         badge = badge,
                         badgeLabel = badgeLabel,
-                        onClick = { onPick(style) },
+                        onClick = if (unavailable) onRetryAssets else { { onPick(style) } },
+                        unavailable = unavailable,
+                    )
+                }
+                if (GameStyle.entries.any { !mode.offers(it) }) {
+                    Text(
+                        strings.styleNotOffered(strings.styleTitle(GameStyle.AyahPosition)),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }

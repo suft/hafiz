@@ -1,6 +1,14 @@
 package suft.android.hafiz.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import suft.android.hafiz.Asset
+import suft.android.hafiz.domain.Stats
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -100,6 +108,10 @@ data class QuizRoute(val mode: String, val style: String, val level: Int)
 @Serializable
 data class PracticeRoute(val surah: Int)
 
+/** Review round over several weak surahs (comma-separated 0-based indices), opened from Statistics. */
+@Serializable
+data class ReviewRoute(val surahs: String)
+
 /** Makki-or-Madani game, opened from [ModesRoute]. */
 @Serializable
 object RevelationRoute
@@ -124,12 +136,18 @@ fun HafizRoot(container: AppContainer) {
         AppBackground(Modifier.semantics { testTagsAsResourceId = true }) {
             val quran by container.quran.collectAsStateWithLifecycle()
             val loadedQuran = quran
-            val assetsFailed by container.assetsFailed.collectAsStateWithLifecycle()
+            val failedAssets by container.failedAssets.collectAsStateWithLifecycle()
+            val quranFailed = Asset.Quran in failedAssets
             // The settings read takes milliseconds; render nothing until the language is known, to avoid flashing the wrong one.
             if (loaded != null) {
+                // The intro only plays for someone who has not answered anything yet.
                 val remaining = remember {
-                    if (loadScreenStartedAt == 0L) loadScreenStartedAt = SystemClock.uptimeMillis()
-                    MIN_LOAD_SCREEN_MILLIS - (SystemClock.uptimeMillis() - loadScreenStartedAt)
+                    if (loaded.overall.total != 0) {
+                        0L
+                    } else {
+                        if (loadScreenStartedAt == 0L) loadScreenStartedAt = SystemClock.uptimeMillis()
+                        MIN_LOAD_SCREEN_MILLIS - (SystemClock.uptimeMillis() - loadScreenStartedAt)
+                    }
                 }
                 var minShown by remember { mutableStateOf(remaining <= 0) }
                 LaunchedEffect(Unit) {
@@ -139,13 +157,17 @@ fun HafizRoot(container: AppContainer) {
                     }
                 }
                 AnimatedContent(
-                    targetState = loadedQuran?.takeIf { minShown && !assetsFailed },
+                    targetState = loadedQuran?.takeIf { minShown && !quranFailed },
                     contentKey = { it != null },
                     // Fade the load screen out before the menu fades in: both are transparent over the same app background.
                     transitionSpec = { fadeIn(tween(300, delayMillis = 150)) togetherWith fadeOut(tween(150)) },
                     label = "load",
                 ) { readyQuran ->
-                    if (readyQuran == null) LoadingScreen(failed = assetsFailed) else AppNavHost(container, loaded, readyQuran)
+                    if (readyQuran == null) {
+                        LoadingScreen(failed = quranFailed, onRetry = container::retryAssets)
+                    } else {
+                        AppNavHost(container, loaded, readyQuran)
+                    }
                 }
             }
         }
@@ -194,6 +216,7 @@ private fun AppNavHost(
     progress: Progress,
     quran: Quran,
 ) {
+    val failedAssets by container.failedAssets.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val offset = with(LocalDensity.current) { SharedAxisOffset.roundToPx() }
     // Forward = towards the end of the reading direction: new screens come from the right in English, the left in Arabic.
@@ -211,13 +234,26 @@ private fun AppNavHost(
         predictivePopExitTransition = { sharedAxisExit(forward) },
     ) {
         composable<HomeRoute> { entry ->
+            val continueTo = remember(progress.lastPlayed) {
+                progress.lastPlayed?.let { last ->
+                    val mode = GameMode.entries.firstOrNull { it.key == last.mode }
+                    val level = Levels.byId(last.levelId, quran)?.takeIf { !it.practice }
+                    if (mode != null && level != null) mode to level else null
+                }
+            }
             HomeScreen(
                 container = container,
                 progress = progress,
-                quranPreview = quran.text(1),
+                quranPreview = (1..2).joinToString("  ۝  ") { quran.text(it) },
                 onOpenPlay = { nav.navigateFrom(entry, ModesRoute) },
                 onOpenGuide = { nav.navigateFrom(entry, GuideRoute) },
                 onOpenStats = { nav.navigateFrom(entry, StatsRoute) },
+                continueTo = continueTo,
+                onContinue = {
+                    continueTo?.let { (mode, level) ->
+                        nav.navigateFrom(entry, QuizRoute(mode.key, level.style.key, level.index))
+                    }
+                },
             )
         }
         composable<ModesRoute> { entry ->
@@ -227,6 +263,9 @@ private fun AppNavHost(
                 onBack = { nav.popFrom(entry) },
                 onPick = { mode -> nav.navigateFrom(entry, StylesRoute(mode.key)) },
                 onPickRevelation = { nav.navigateFrom(entry, RevelationRoute) },
+                failedAssets = failedAssets,
+                onRetryAssets = container::retryAssets,
+                onHelp = { nav.navigateFrom(entry, GuideRoute) },
             )
         }
         composable<GuideRoute> { entry ->
@@ -249,6 +288,9 @@ private fun AppNavHost(
                         },
                     )
                 },
+                failedAssets = failedAssets,
+                onRetryAssets = container::retryAssets,
+                onHelp = { nav.navigateFrom(entry, GuideRoute) },
             )
         }
         composable<LevelsRoute> { entry ->
@@ -262,23 +304,62 @@ private fun AppNavHost(
                 style = style,
                 onBack = { nav.popFrom(entry) },
                 onPlay = { level -> nav.navigateFrom(entry, QuizRoute(mode.key, style.key, level.index)) },
+                onHelp = { nav.navigateFrom(entry, GuideRoute) },
             )
         }
         composable<QuizRoute> { entry ->
             val route = entry.toRoute<QuizRoute>()
-            val level = remember(route) { Levels.forStyle(GameStyle.fromKey(route.style), quran)[route.level] }
+            val mode = GameMode.fromKey(route.mode)
+            val style = GameStyle.fromKey(route.style)
+            val level = remember(route) { Levels.forStyle(style, quran)[route.level] }
+            val hasNext = !mode.endless && route.level + 1 < Levels.forMode(mode, style, quran).size
             QuizScreen(
                 container = container,
                 quran = quran,
                 level = level,
-                mode = GameMode.fromKey(route.mode),
+                mode = mode,
                 onBack = { nav.popFrom(entry) },
                 onMainMenu = { if (entry.isResumed()) nav.popBackStack<HomeRoute>(inclusive = false) },
+                onNextLevel = if (hasNext) {
+                    {
+                        if (entry.isResumed()) {
+                            nav.navigate(QuizRoute(mode.key, style.key, route.level + 1)) {
+                                popUpTo<QuizRoute> { inclusive = true }
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
             )
         }
         composable<PracticeRoute> { entry ->
             val route = entry.toRoute<PracticeRoute>()
             val level = remember(route.surah) { Levels.surahPractice(route.surah, quran) }
+            val next = remember(progress, route.surah) {
+                Stats.weakestFirst(progress.surahScores()).firstOrNull { it.surahIndex != route.surah }?.surahIndex
+            }
+            QuizScreen(
+                container = container,
+                quran = quran,
+                level = level,
+                mode = GameMode.Regular,
+                onBack = { nav.popFrom(entry) },
+                onMainMenu = { if (entry.isResumed()) nav.popBackStack<HomeRoute>(inclusive = false) },
+                onPractiseNext = next?.let { s ->
+                    {
+                        if (entry.isResumed()) {
+                            nav.navigate(PracticeRoute(s)) { popUpTo<PracticeRoute> { inclusive = true } }
+                        }
+                    }
+                },
+            )
+        }
+        composable<ReviewRoute> { entry ->
+            val route = entry.toRoute<ReviewRoute>()
+            val level = remember(route.surahs) {
+                Levels.review(route.surahs.split(',').filter { it.isNotEmpty() }.map(String::toInt), quran)
+            }
             QuizScreen(
                 container = container,
                 quran = quran,
@@ -303,16 +384,21 @@ private fun AppNavHost(
                 quran = quran,
                 onBack = { nav.popFrom(entry) },
                 onPractice = { surah -> nav.navigateFrom(entry, PracticeRoute(surah)) },
+                onReview = { surahs -> nav.navigateFrom(entry, ReviewRoute(surahs.joinToString(","))) },
             )
         }
     }
 }
 
 @Composable
-private fun LoadingScreen(failed: Boolean) {
+private fun LoadingScreen(failed: Boolean, onRetry: () -> Unit) {
     val strings = LocalStrings.current
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -343,7 +429,10 @@ private fun LoadingScreen(failed: Boolean) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onRetry) { Text(strings.retry) }
         } else {
             CircularProgressIndicator(
                 modifier = Modifier.size(28.dp).semantics { contentDescription = strings.loadingQuran },

@@ -9,4 +9,8 @@ enum class AppLanguage(val tag: String) {
 
     /** Arabic-Indic digits in Arabic, ASCII digits in every other language. */
     fun number(value: Int): String = if (this == Arabic) ArabicText.digits(value) else value.toString()
+
+    companion object {
+        fun forTag(tag: String): AppLanguage? = entries.firstOrNull { it.tag == tag }
+    }
 }

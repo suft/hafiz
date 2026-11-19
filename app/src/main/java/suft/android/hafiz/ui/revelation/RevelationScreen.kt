@@ -1,12 +1,14 @@
 package suft.android.hafiz.ui.revelation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,14 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -31,14 +30,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,7 +61,7 @@ import suft.android.hafiz.ui.i18n.LocalStrings
 import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.quiz.OptionButton
 import suft.android.hafiz.ui.quiz.OptionMarker
-import suft.android.hafiz.ui.quiz.PointsChip
+import suft.android.hafiz.ui.quiz.RoundHeader
 import suft.android.hafiz.ui.quiz.TrophyBadge
 import suft.android.hafiz.ui.quiz.answer
 import suft.android.hafiz.ui.quiz.OptionState
@@ -76,17 +78,28 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
         onPauseOrDispose { vm.setForeground(false) }
     }
     val state by vm.state.collectAsStateWithLifecycle()
+    val progress by container.progressState.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
     val haptics = LocalHapticFeedback.current
     val touchExploration = rememberTouchExplorationEnabled()
-    LaunchedEffect(touchExploration) { vm.setAutoAdvance(!touchExploration) }
+    val autoAdvance = progress?.autoAdvance ?: true
+    LaunchedEffect(touchExploration, autoAdvance) { vm.setAutoAdvance(!touchExploration && autoAdvance) }
+    // Leaving mid-game asks first; a game left unfinished records nothing.
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    val inRound = !state.finished && (state.answered || state.current > 0)
+    // Enabled for the whole game and reading the live state when invoked, as in the quiz: a handler enabled only after
+    // an answer does not take the back press from the NavHost's own handler.
+    BackHandler(enabled = !state.finished) {
+        val now = vm.state.value
+        if (!now.finished && (now.answered || now.current > 0)) confirmLeave = true else onBack()
+    }
     val correctDelay = rememberAccessibleTimeout(RevelationViewModel.CORRECT_DELAY_MS)
     val wrongDelay = rememberAccessibleTimeout(RevelationViewModel.WRONG_DELAY_MS)
     LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { AppTopBar(title = strings.revelationTitle, onBack = onBack) },
+        topBar = { AppTopBar(title = strings.revelationTitle, onBack = { if (inRound) confirmLeave = true else onBack() }) },
     ) { padding ->
         val dir = LocalLayoutDirection.current
         // The bottom inset goes inside the scrolled column, so the content scrolls under the navigation bar.
@@ -107,32 +120,16 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                     .verticalScroll(rememberScrollState())
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),
             ) {
-                // The "next" TextButton's 48dp touch target must not grow the row when it appears.
-                Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val label = strings.questionProgress(state.current + 1, state.total)
-                    val correct = state.selected == state.question.place
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics {
-                                liveRegion = LiveRegionMode.Polite
-                                if (state.answered) {
-                                    contentDescription = "$label, ${if (correct) strings.correctAnswer else strings.wrongAnswer}"
-                                }
-                            },
-                    )
-                    if (state.answered && !state.finished) {
-                        TextButton(onClick = vm::advanceNow) {
-                            Text(strings.next)
-                            Spacer(Modifier.width(4.dp))
-                            // Auto-mirrored: points left (forward) in RTL.
-                            Icon(HafizIcons.Forward, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    PointsChip(state.score)
-                }
+                val correctPlace = state.question.place
+                RoundHeader(
+                    label = strings.questionProgress(state.current + 1, state.total),
+                    answered = state.answered,
+                    correct = state.selected == correctPlace,
+                    correctAnswerText = if (correctPlace == RevelationPlace.Makkah) strings.makki else strings.madani,
+                    finished = state.finished,
+                    score = state.score,
+                    onNext = vm::advanceNow,
+                )
                 Spacer(Modifier.height(8.dp))
                 val reduce = rememberReduceMotion()
                 val animated by animateFloatAsState(
@@ -180,7 +177,15 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                 Spacer(Modifier.height(16.dp))
                 AnimatedContent(
                     targetState = state.current to state.selected,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // A touch on the options while the answer is shown stops the feedback timer.
+                        .pointerInput(vm) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                vm.holdFeedback()
+                            }
+                        },
                     contentKey = { it.first },
                     transitionSpec = { questionSwap(reduce) },
                     label = "options",
@@ -212,8 +217,31 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                             }
                     }
                 }
+                if (state.answered) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        strings.guideRevelationSource,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
+    }
+
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(strings.leaveRoundTitle) },
+            text = { Text(strings.leaveRoundBody) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    onBack()
+                }) { Text(strings.leave) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(strings.keepPlaying) } },
+        )
     }
 
     if (state.finished) {

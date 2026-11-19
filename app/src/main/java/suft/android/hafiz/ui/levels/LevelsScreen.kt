@@ -17,16 +17,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +48,7 @@ import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.ui.components.AppTopBar
 import suft.android.hafiz.ui.components.RoundedProgressBar
+import suft.android.hafiz.ui.components.rememberToday
 import suft.android.hafiz.ui.components.hafizCardColors
 import suft.android.hafiz.ui.components.pressScale
 import suft.android.hafiz.ui.i18n.LocalStrings
@@ -55,28 +63,37 @@ fun LevelsScreen(
     style: GameStyle,
     onBack: () -> Unit,
     onPlay: (Level) -> Unit,
+    onHelp: () -> Unit,
 ) {
     val strings = LocalStrings.current
     val levels = remember(style) { Levels.forStyle(style, quran) }
     val total = progress.points(levels)
     val mastered = progress.mastered(levels)
+    val today = rememberToday()
+    // The first level still to master; for endless modes there is nothing to work through.
+    val nextIndex = if (mode.endless) -1 else levels.indexOfFirst { progress.best(it.id) < it.masteryScore }
+    val listState = rememberLazyListState()
+    var scrolled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        // Item 0 is the summary, so this leaves the row before the next level visible.
+        if (!scrolled && nextIndex > 0) listState.scrollToItem(nextIndex)
+        scrolled = true
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
-                title = if (mode.endless) {
-                    "${strings.styleTitle(style)} · ${strings.gameModeTitle(mode)}"
-                } else {
-                    strings.styleTitle(style)
-                },
+                title = "${strings.gameModeTitle(mode)} · ${strings.styleTitle(style)}",
                 onBack = onBack,
+                actions = { IconButton(onClick = onHelp) { Icon(HafizIcons.Help, contentDescription = strings.howToPlay) } },
             )
         },
     ) { padding ->
         val direction = LocalLayoutDirection.current
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
+                state = listState,
                 // The top bar is transparent, so the list must start below it (not scroll under it).
                 modifier = Modifier.padding(top = padding.calculateTopPadding()).widthIn(max = 640.dp),
                 contentPadding = PaddingValues(
@@ -101,14 +118,18 @@ fun LevelsScreen(
                             maxPoints = levels.size * style.questionsPerRound,
                             mastered = mastered,
                             levelCount = levels.size,
+                            style = style,
                         )
                     }
                 }
-                items(levels, key = { it.id }) { level ->
+                itemsIndexed(levels, key = { _, level -> level.id }) { position, level ->
                     LevelRow(
                         level = level,
                         best = if (mode.endless) progress.runBest(mode, level.id) else progress.best(level.id),
                         endless = mode.endless,
+                        lastDay = progress.levelLastDay[mode.key]?.get(level.id),
+                        today = today,
+                        isNext = position == nextIndex,
                         onClick = { onPlay(level) },
                     )
                 }
@@ -118,7 +139,7 @@ fun LevelsScreen(
 }
 
 @Composable
-private fun Summary(subtitle: String, points: Int, maxPoints: Int, mastered: Int, levelCount: Int) {
+private fun Summary(subtitle: String, points: Int, maxPoints: Int, mastered: Int, levelCount: Int, style: GameStyle) {
     val strings = LocalStrings.current
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -138,6 +159,11 @@ private fun Summary(subtitle: String, points: Int, maxPoints: Int, mastered: Int
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                strings.masteryRule(style.masteryScore, style.questionsPerRound),
+                style = MaterialTheme.typography.labelMedium,
+            )
             Spacer(Modifier.height(8.dp))
             RoundedProgressBar(
                 progress = { if (maxPoints == 0) 0f else points.toFloat() / maxPoints },
@@ -165,11 +191,20 @@ private fun EndlessSummary(subtitle: String, best: Int) {
 }
 
 @Composable
-private fun LevelRow(level: Level, best: Int, endless: Boolean, onClick: () -> Unit) {
+private fun LevelRow(
+    level: Level,
+    best: Int,
+    endless: Boolean,
+    lastDay: Long?,
+    today: Long,
+    isNext: Boolean,
+    onClick: () -> Unit,
+) {
     val questions = level.questionsPerRound
     val mastered = !endless && best >= level.masteryScore
     val quizColors = LocalQuizColors.current
     val strings = LocalStrings.current
+    val showsSurahs = !level.openings && !(level.firstSurah == 0 && level.lastSurah == Quran.SURAH_COUNT - 1)
 
     val source = remember { MutableInteractionSource() }
     Card(
@@ -203,26 +238,59 @@ private fun LevelRow(level: Level, best: Int, endless: Boolean, onClick: () -> U
                 }
             }
             Column(Modifier.weight(1f)) {
+                if (isNext) {
+                    Text(
+                        strings.upNext,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
                 Text(level.name(strings.language), style = MaterialTheme.typography.titleMedium)
+                if (showsSurahs) {
+                    Text(
+                        strings.surahNumbers(level.firstSurah + 1, level.lastSurah + 1),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (lastDay != null) {
+                    Text(
+                        strings.daysAgo((today - lastDay).toInt().coerceAtLeast(0)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (!endless) {
                     Spacer(Modifier.height(6.dp))
                     RoundedProgressBar(
                         progress = { best.toFloat() / questions },
                         color = if (mastered) quizColors.correct else MaterialTheme.colorScheme.secondary,
+                        marker = level.masteryScore / questions.toFloat(),
                     )
                 }
             }
-            Text(
-                if (!endless) {
-                    strings.fraction(best, questions)
-                } else if (best > 0) {
-                    strings.number(best)
-                } else {
-                    "—"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    if (!endless) {
+                        strings.fraction(best, questions)
+                    } else if (best > 0) {
+                        strings.number(best)
+                    } else {
+                        "—"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    strings.best,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Icon(HafizIcons.Play, contentDescription = strings.start, tint = MaterialTheme.colorScheme.primary)
         }
     }

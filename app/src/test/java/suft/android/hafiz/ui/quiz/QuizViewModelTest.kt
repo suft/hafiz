@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -89,5 +91,23 @@ class QuizViewModelTest {
         // The feedback delay runs on the main looper's clock, which only moves when told to.
         ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
         idleMainUntil { vm.state.value.number == 2 }
+    }
+
+    @Test
+    fun touchHoldsTheFeedback() {
+        val container = testContainer(tmp)
+        val level = Levels.forStyle(GameStyle.GuessSurah, quran)[0]
+        val (_, vm) = start(container, level, GameMode.Regular)
+        vm.setForeground(true)
+
+        vm.select(vm.state.value.question!!.correctOption)
+        vm.holdFeedback()
+
+        // Touching the options stopped the timer: the answer stays until "Next".
+        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+        assertTrue(vm.state.value.answered)
+        assertEquals(1, vm.state.value.number)
+        vm.advanceNow()
+        assertEquals(2, vm.state.value.number)
     }
 }

@@ -8,6 +8,8 @@ enum class GameStyle(
     val masteryScore: Int,
     /** False when the options are fixed, not drawn from look-alikes: Mutashabihat mode cannot offer the style. */
     val hasLookAlikes: Boolean = true,
+    /** Answer options per question. */
+    val optionCount: Int = 4,
 ) {
     /** Show an ayah, guess which surah it belongs to. */
     GuessSurah(
@@ -29,7 +31,14 @@ enum class GameStyle(
         questionsPerRound = 10,
         masteryScore = 9,
         hasLookAlikes = false,
+        optionCount = 2,
     );
+
+    /**
+     * False when two options leave a coin-flip: such answers say little about how well a surah is known,
+     * so they stay out of the per-surah strength.
+     */
+    val countsForSurahStrength: Boolean get() = optionCount > 2
 
     /** Mastery threshold for a round of [total] questions (same ratio as [masteryScore], rounded up). */
     fun masteryFor(total: Int): Int = (masteryScore * total + questionsPerRound - 1) / questionsPerRound
@@ -55,6 +64,8 @@ data class Level(
     val openings: Boolean = false,
     val practice: Boolean = false,
     val questionsPerRound: Int = style.questionsPerRound,
+    /** Weak-surah review round: the surahs dealt in turn (0-based); [firstSurah]..[lastSurah] only bound them. */
+    val reviewSurahs: List<Int> = emptyList(),
 ) {
     /** Score needed for this level to count as mastered. */
     val masteryScore: Int get() = style.masteryFor(questionsPerRound)
@@ -63,9 +74,13 @@ data class Level(
 
     /** Stable key used to persist the best score (independent of list order). */
     val id: String
-        get() = "${style.key}:${firstSurah + 1}-${lastSurah + 1}" +
-            (if (openings) ":openings" else "") +
-            (if (practice) ":practice" else "")
+        get() = if (reviewSurahs.isNotEmpty()) {
+            Levels.REVIEW_LEVEL_ID
+        } else {
+            "${style.key}:${firstSurah + 1}-${lastSurah + 1}" +
+                (if (openings) ":openings" else "") +
+                (if (practice) ":practice" else "")
+        }
 
     val surahRange: IntRange get() = firstSurah..lastSurah
 }
@@ -95,6 +110,7 @@ object Levels {
         val twoSurahs: (String, String) -> String,
         val range: (String, String) -> String,
         val review: (String) -> String,
+        val reviewWeak: String,
     )
 
     private fun wordsFor(language: AppLanguage): LevelWords = when (language) {
@@ -116,17 +132,18 @@ object Levels {
             twoSurahs = { a, b -> "سورتا $a و$b" },
             range = { a, b -> "$a حتى $b" },
             review = { n -> "مراجعة سورة $n" },
+            reviewWeak = "مراجعة السور الأضعف",
         )
         AppLanguage.English -> LevelWords(
             openings = "Surah Openings",
             wholeQuran = "The Whole Quran",
-            juzAmma = "Juz' 'Amma",
-            juzTabarak = "Juz' Tabarak",
-            juzTabarakAndAmma = "Juz' Tabarak and Juz' 'Amma",
+            juzAmma = "Juz'\u00A0'Amma",
+            juzTabarak = "Juz'\u00A0Tabarak",
+            juzTabarakAndAmma = "Juz'\u00A0Tabarak and Juz'\u00A0'Amma",
             part = {
                 when (it) {
-                    Part.JuzQadSami -> "Juz' Qad Sami'"
-                    Part.JuzAdhDhariyat -> "Juz' Adh-Dhariyat"
+                    Part.JuzQadSami -> "Juz'\u00A0Qad Sami'"
+                    Part.JuzAdhDhariyat -> "Juz'\u00A0Adh-Dhariyat"
                     Part.LastQuarterFromYaSin -> "Last quarter from Ya-Sin"
                     Part.SecondHalf -> "Second half of the Quran"
                 }
@@ -135,6 +152,7 @@ object Levels {
             twoSurahs = { a, b -> "Surahs $a and $b" },
             range = { a, b -> "$a to $b" },
             review = { n -> "Review: Surah $n" },
+            reviewWeak = "Review: weak surahs",
         )
         AppLanguage.German -> LevelWords(
             openings = "Anfänge der Suren",
@@ -147,6 +165,7 @@ object Levels {
             twoSurahs = { a, b -> "Suren $a und $b" },
             range = { a, b -> "$a bis $b" },
             review = { n -> "Wiederholung: Sure $n" },
+            reviewWeak = "Wiederholung: schwächste Suren",
         )
         AppLanguage.Spanish -> LevelWords(
             openings = "Inicios de las suras",
@@ -159,6 +178,7 @@ object Levels {
             twoSurahs = { a, b -> "Suras $a y $b" },
             range = { a, b -> "$a hasta $b" },
             review = { n -> "Repaso: sura $n" },
+            reviewWeak = "Repaso: suras más débiles",
         )
         AppLanguage.French -> LevelWords(
             openings = "Débuts des sourates",
@@ -171,6 +191,7 @@ object Levels {
             twoSurahs = { a, b -> "Sourates $a et $b" },
             range = { a, b -> "$a à $b" },
             review = { n -> "Révision\u00A0: sourate $n" },
+            reviewWeak = "Révision\u00A0: sourates les plus faibles",
         )
         AppLanguage.Italian -> LevelWords(
             openings = "Inizi delle sure",
@@ -183,6 +204,7 @@ object Levels {
             twoSurahs = { a, b -> "Sure $a e $b" },
             range = { a, b -> "$a fino a $b" },
             review = { n -> "Ripasso: sura $n" },
+            reviewWeak = "Ripasso: sure più deboli",
         )
         AppLanguage.Portuguese -> LevelWords(
             openings = "Inícios das suratas",
@@ -195,19 +217,23 @@ object Levels {
             twoSurahs = { a, b -> "Suratas $a e $b" },
             range = { a, b -> "$a até $b" },
             review = { n -> "Revisão: surata $n" },
+            reviewWeak = "Revisão: suratas mais fracas",
         )
     }
 
     // The Latin-script languages other than English share the English spelling of the juz' names.
-    private const val JUZ_AMMA = "Juz' 'Amma"
-    private const val JUZ_TABARAK = "Juz' Tabarak"
+    private const val JUZ_AMMA = "Juz'\u00A0'Amma"
+    private const val JUZ_TABARAK = "Juz'\u00A0Tabarak"
 
     private fun latinPart(part: Part, lastQuarter: String, secondHalf: String): String = when (part) {
-        Part.JuzQadSami -> "Juz' Qad Sami'"
-        Part.JuzAdhDhariyat -> "Juz' Adh-Dhariyat"
+        Part.JuzQadSami -> "Juz'\u00A0Qad Sami'"
+        Part.JuzAdhDhariyat -> "Juz'\u00A0Adh-Dhariyat"
         Part.LastQuarterFromYaSin -> lastQuarter
         Part.SecondHalf -> secondHalf
     }
+
+    /** [Level.id] of every [review] round: they share one history entry. */
+    const val REVIEW_LEVEL_ID = "ayah:review:practice"
 
     private val guessSurah = listOf(
         Spec(100, 114, arabicName = "العاديات حتى الناس"),
@@ -266,6 +292,21 @@ object Levels {
     fun forMode(mode: GameMode, style: GameStyle, quran: Quran): List<Level> =
         if (mode.wholeQuranOnly) listOf(wholeQuran(style, quran)) else forStyle(style, quran)
 
+    /**
+     * Next-ayah review of the weakest [surahs] (0-based, in the order given); [QuestionGenerator] deals one question
+     * per surah in turn. [byId] resolves it with an empty list: only the id matters for a stored round.
+     */
+    fun review(surahs: List<Int>, quran: Quran): Level = Level(
+        style = GameStyle.NextAyah,
+        index = -1,
+        names = AppLanguage.entries.associateWith { wordsFor(it).reviewWeak },
+        firstSurah = surahs.minOrNull() ?: 0,
+        lastSurah = surahs.maxOrNull() ?: 0,
+        practice = true,
+        questionsPerRound = GameStyle.NextAyah.questionsPerRound,
+        reviewSurahs = surahs,
+    )
+
     /** Next-ayah round limited to one surah, started from the statistics screen. */
     fun surahPractice(surahIndex: Int, quran: Quran): Level {
         val surah = quran.surahs[surahIndex]
@@ -282,6 +323,7 @@ object Levels {
 
     /** Resolves a stored [Level.id]; null for ids that no longer exist. */
     fun byId(id: String, quran: Quran): Level? {
+        if (id == REVIEW_LEVEL_ID) return review(emptyList(), quran)
         if (id.endsWith(":practice")) {
             val surah = id.substringAfter(':').substringBefore('-').toIntOrNull()?.minus(1)
             return surah?.takeIf { it in 0 until Quran.SURAH_COUNT }?.let { surahPractice(it, quran) }

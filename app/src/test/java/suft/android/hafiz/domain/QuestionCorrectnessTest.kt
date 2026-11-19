@@ -340,4 +340,11 @@ class QuestionCorrectnessTest {
             check("practice $surah", Levels.surahPractice(surah, quran), GameMode.Regular, MushafEdition.V1)
         }
     }
+
+    @Test
+    fun reviewRoundDealsEachSurahInTurn() {
+        val surahs = listOf(1, 35, 66)
+        val gen = generator(Levels.review(surahs, quran), traps = false, seed = 7)
+        assertEquals(surahs + surahs, List(6) { gen.next().surahIndex })
+    }
 }

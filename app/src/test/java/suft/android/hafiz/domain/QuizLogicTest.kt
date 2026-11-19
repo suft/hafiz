@@ -47,7 +47,7 @@ class QuizLogicTest {
         assertEquals("فواتح السور", ayahLevels[23].name(AppLanguage.Arabic))
         assertTrue(ayahLevels[23].openings)
         assertEquals("جزء قد سمع (المجادلة حتى التحريم)", surahLevels[6].name(AppLanguage.Arabic))
-        assertEquals("Juz' Qad Sami' (Al-Mujadila to At-Tahrim)", surahLevels[6].name(AppLanguage.English))
+        assertEquals("Juz'\u00A0Qad Sami' (Al-Mujadila to At-Tahrim)", surahLevels[6].name(AppLanguage.English))
     }
 
     @Test
@@ -155,6 +155,9 @@ class QuizLogicTest {
 
     @Test
     fun surahTiers() {
+        assertEquals(SurahTier.Few, Stats.tier(Score(3, 1)))
+        assertEquals(SurahTier.Few, Stats.tier(Score(0, 4)))
+        assertEquals(SurahTier.Weak, Stats.tier(Score(2, 3)))
         assertEquals(SurahTier.Weak, Stats.tier(Score(59, 41)))
         assertEquals(SurahTier.Fair, Stats.tier(Score(60, 40)))
         assertEquals(SurahTier.Fair, Stats.tier(Score(89, 11)))

@@ -83,9 +83,13 @@ class RecitationPlayer(
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) = updateStatus()
 
-            // Idle releases audio focus, so other apps' audio resumes; play() restarts from the first ayah.
+            // Ended stays non-idle: ExoPlayer keeps the audio focus until it goes idle, so other apps' audio does
+            // not resume between two questions. [stop] and [halt] (leaving, finishing, errors) release it.
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) player.stop()
+                if (playbackState == Player.STATE_ENDED) {
+                    player.pause()
+                    player.seekTo(0, 0)
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -133,6 +137,18 @@ class RecitationPlayer(
     fun stop() {
         trimJob?.cancel()
         player.stop()
+        player.clearMediaItems()
+        loadedUrls = emptyList()
+        updateStatus()
+    }
+
+    /**
+     * Silences the player between two questions but keeps the audio focus (the player does not go idle), so other
+     * apps' audio does not resume in the gap. The next [play] loads its ayahs afresh.
+     */
+    fun standby() {
+        trimJob?.cancel()
+        player.pause()
         player.clearMediaItems()
         loadedUrls = emptyList()
         updateStatus()
@@ -212,7 +228,6 @@ class RecitationPlayer(
                     } else {
                         player.pause()
                         player.seekTo(0, 0)
-                        player.stop() // -> Idle; the next play() starts from the first ayah again
                         updateStatus()
                     }
                 }

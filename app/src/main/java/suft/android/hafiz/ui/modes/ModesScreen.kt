@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -19,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import suft.android.hafiz.Asset
 import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
@@ -39,12 +46,21 @@ fun ModesScreen(
     onBack: () -> Unit,
     onPick: (GameMode) -> Unit,
     onPickRevelation: () -> Unit,
+    failedAssets: Set<Asset>,
+    onRetryAssets: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     val strings = LocalStrings.current
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { AppTopBar(title = strings.gameModes, onBack = onBack) },
+        topBar = {
+            AppTopBar(
+                title = strings.gameModes,
+                onBack = onBack,
+                actions = { IconButton(onClick = onHelp) { Icon(HafizIcons.Help, contentDescription = strings.howToPlay) } },
+            )
+        },
     ) { padding ->
         val dir = LocalLayoutDirection.current
         // The bottom inset goes inside the scrolled column, so the content scrolls under the navigation bar.
@@ -76,17 +92,24 @@ fun ModesScreen(
                         badgeLabel = strings.best
                     } else {
                         badge = strings.fraction(styleLevels.sumOf { progress.mastered(it) }, styleLevels.sumOf { it.size })
-                        badgeLabel = strings.mastered
+                        badgeLabel = strings.levelsMastered
                     }
+                    val unavailable = mode == GameMode.Mutashabihat && Asset.Mutashabihat in failedAssets
                     MenuCard(
                         icon = mode.icon,
                         title = strings.gameModeTitle(mode),
                         subtitle = strings.gameModeSubtitle(mode),
                         badge = badge,
                         badgeLabel = badgeLabel,
-                        onClick = { onPick(mode) },
+                        onClick = if (unavailable) onRetryAssets else { { onPick(mode) } },
+                        unavailable = unavailable,
                     )
                 }
+                Text(
+                    strings.quickGame,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
                 val revelationBest = progress.best(RevelationQuiz.LEVEL_ID)
                 MenuCard(
                     icon = RevelationIcon,

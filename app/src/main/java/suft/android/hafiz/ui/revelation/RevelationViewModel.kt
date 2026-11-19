@@ -50,6 +50,8 @@ class RevelationViewModel(
     private var foreground = false
     private var advancePending = false
     private var pendingAdvanceMs = 0L
+    /** The user touched the options during the feedback: no auto-advance until "Next". */
+    private var held = false
 
     init {
         viewModelScope.launch {
@@ -82,6 +84,15 @@ class RevelationViewModel(
         advance()
     }
 
+    /** The options were touched while the answer is shown: stop the timer; "Next" moves on. */
+    fun holdFeedback() {
+        val s = _state.value
+        if (!s.answered || s.finished) return
+        held = true
+        advanceJob?.cancel()
+        advancePending = false
+    }
+
     fun setAutoAdvance(enabled: Boolean) {
         val was = autoAdvance
         autoAdvance = enabled
@@ -91,7 +102,7 @@ class RevelationViewModel(
         } else if (!was) {
             // An answer given while auto-advance was off (TalkBack) still moves on once it is back on.
             val s = _state.value
-            if (s.answered && !s.finished) scheduleAdvance(pendingAdvanceMs)
+            if (!held && s.answered && !s.finished) scheduleAdvance(pendingAdvanceMs)
         }
     }
 
@@ -99,6 +110,7 @@ class RevelationViewModel(
         if (!_state.value.finished) return
         advanceJob?.cancel()
         advancePending = false
+        held = false
         _state.update {
             it.copy(
                 questions = RevelationQuiz.deal(random),
@@ -143,6 +155,7 @@ class RevelationViewModel(
 
     private fun advance() {
         advancePending = false
+        held = false
         val s = _state.value
         if (s.finished) return
         if (s.current + 1 >= s.total) {

@@ -100,21 +100,27 @@ class QuizContentTest {
         }
     }
 
+    private var playback = PlaybackStatus.Idle
+    private var nextLevel: (() -> Unit)? = null
+
     @Composable
     private fun Content(state: QuizUiState) {
         QuizContent(
             state = state,
-            playback = PlaybackStatus.Idle,
+            playback = playback,
             snackbar = remember { SnackbarHostState() },
             onBack = { backs++ },
             onMainMenu = {},
             onSelect = {},
             onNext = {},
+            onHoldFeedback = {},
             onTogglePlayback = {},
             onReciter = {},
             onAutoPlay = {},
             onRestart = {},
             onShareResult = {},
+            onRetryAssets = {},
+            onNextLevel = nextLevel,
         )
     }
 
@@ -256,7 +262,7 @@ class QuizContentTest {
     @Test
     fun autoPlaySwitchHasAName() {
         show(state(GameStyle.GuessSurah))
-        rule.onNode(isToggleable() and hasText(ArabicStrings.autoPlay)).assertExists()
+        rule.onNode(isToggleable() and hasContentDescription(ArabicStrings.autoPlayDescription)).assertExists()
     }
 
     @Test
@@ -322,7 +328,7 @@ class QuizContentTest {
     @Test
     @Config(qualifiers = "w640dp-h360dp-land")
     fun resultDialogButtonsReachableInLandscape() {
-        show(state(GameStyle.NextAyah, selected = 0, finished = true), DpSize(640.dp, 360.dp))
+        show(state(GameStyle.NextAyah, selected = 0, finished = true).copy(score = 1), DpSize(640.dp, 360.dp))
         listOf(ArabicStrings.retry, ArabicStrings.shareResult, ArabicStrings.levelsList, ArabicStrings.mainMenu).forEach {
             rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
@@ -342,5 +348,72 @@ class QuizContentTest {
         )
         rule.onNodeWithText(ArabicStrings.mainMenu).assertExists() // the result dialog is up
         rule.onNodeWithText(ArabicStrings.newRecord(1)).assertDoesNotExist()
+    }
+
+    @Test
+    fun correctOptionScrollsIntoView() {
+        val base = state(GameStyle.NextAyah)
+        val q = base.question!!
+        // The correct option last, below the fold of the options pane.
+        val rotated = q.copy(
+            options = q.options.filterIndexed { i, _ -> i != q.correctOption } + q.options[q.correctOption],
+            correctOption = 3,
+        )
+        var current by mutableStateOf(base.copy(question = rotated))
+        rule.setContent {
+            HafizTheme(AppLanguage.Arabic, darkTheme = false) {
+                val override = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp))
+                    .then(DeviceConfigurationOverride.FontScale(2f))
+                DeviceConfigurationOverride(override) { Content(current) }
+            }
+        }
+        rule.onNodeWithTag(QuizTestTags.option(3)).assertIsNotDisplayed() // precondition
+
+        current = current.copy(selected = 0)
+        rule.waitForIdle()
+
+        rule.onNodeWithTag(QuizTestTags.option(3)).assertIsDisplayed()
+    }
+
+    @Test
+    fun wrongAnswerAnnouncesTheCorrectOne() {
+        val s = state(GameStyle.GuessSurah)
+        val q = s.question!!
+        show(s.copy(selected = (q.correctOption + 1) % q.options.size))
+        rule.onAllNodes(
+            hasContentDescription(ArabicStrings.correctAnswerIs(q.options[q.correctOption]), substring = true),
+        ).onFirst().assertExists()
+    }
+
+    @Test
+    fun bufferingShowsPause() {
+        playback = PlaybackStatus.Buffering
+        show(state(GameStyle.GuessSurah))
+        rule.onAllNodesWithContentDescription(ArabicStrings.pause).onFirst().assertExists()
+    }
+
+    @Test
+    fun zeroScoreHidesShare() {
+        show(state(GameStyle.GuessSurah, selected = 0, finished = true).copy(score = 0))
+        rule.onNodeWithText(ArabicStrings.mainMenu).assertExists() // the result dialog is up
+        rule.onNodeWithText(ArabicStrings.shareResult).assertDoesNotExist()
+    }
+
+    @Test
+    fun masteredRoundOffersNextLevel() {
+        nextLevel = {}
+        val s = state(GameStyle.GuessSurah, selected = 0, finished = true)
+        show(s.copy(score = s.level.masteryScore))
+        rule.onNodeWithText(ArabicStrings.nextLevel).assertExists()
+    }
+
+    @Test
+    fun quranSizeIsCapped() {
+        val s = state(GameStyle.GuessSurah).copy(quranFontSize = 32)
+        show(s, fontScale = 2f)
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNode(hasText(s.question!!.promptAyahs.first(), substring = true), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        assertEquals(24.sp, results.first().layoutInput.style.fontSize)
     }
 }

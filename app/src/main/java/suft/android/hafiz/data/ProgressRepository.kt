@@ -11,6 +11,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,10 @@ import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.RevelationQuiz
 import suft.android.hafiz.domain.RunStats
 import suft.android.hafiz.domain.Score
+
+/** The latest normal (not review) round started: what Home offers under "Continue". */
+@Serializable
+data class LastPlayed(val mode: String, val levelId: String)
 
 /** One completed round, for the statistics history. [day] is a local epoch day ([localEpochDay]). */
 @Serializable
@@ -81,9 +86,9 @@ data class Progress(
     @SerialName("modeWrong") val styleWrong: Map<String, Int> = emptyMap(),
     /** Local epoch day of the latest answer, or [NO_DAY]. */
     val lastActiveDay: Long = NO_DAY,
-    /** Local epoch day of the latest finished round, or [NO_DAY]. */
+    /** Local epoch day on which the latest day streak day was earned (10 answers), or [NO_DAY]. */
     val lastStreakDay: Long = NO_DAY,
-    /** Consecutive days with a finished round, ending at [lastStreakDay]. */
+    /** Consecutive days that reached [STREAK_MIN_ANSWERS] answers, one missed day forgiven, ending at [lastStreakDay]. */
     val dayStreak: Int = 0,
     val bestDayStreak: Int = 0,
     /** Answers given on [lastActiveDay]. */
@@ -110,12 +115,39 @@ data class Progress(
     /** Font size in sp of all Quran text: the question prompt and the Next Ayah answers. */
     @SerialName("nextAyahFontSize")
     val quranFontSize: Int = QURAN_FONT_DEFAULT,
+    /** Newest last, at most [SURAH_WINDOW]: the recent answers per surah (0-based index) behind [surahScores]. */
+    val surahRecent: Map<Int, List<Boolean>> = emptyMap(),
+    /** Local epoch day of the latest answer that counted for the surah. */
+    val surahLastDay: Map<Int, Long> = emptyMap(),
+    val lastPlayed: LastPlayed? = null,
+    /** [GameMode.key] → [Level.id] → local epoch day of the latest finished round. */
+    val levelLastDay: Map<String, Map<String, Long>> = emptyMap(),
+    /** Move on to the next question by itself after an answer; off: the answer stays until Next is tapped. */
+    val autoAdvance: Boolean = true,
+    val autoPlayNoticeShown: Boolean = false,
+    val welcomeDismissed: Boolean = false,
 ) {
     val overall: Score get() = Score(totalCorrect, totalWrong)
 
+    /**
+     * Strength per surah: the last [SURAH_WINDOW] answers. When fewer are stored (history from before the window
+     * existed), the rest is filled from the older lifetime counts in their ratio.
+     */
     fun surahScores(): Map<Int, Score> =
-        (surahCorrect.keys + surahWrong.keys).associateWith {
-            Score(surahCorrect[it] ?: 0, surahWrong[it] ?: 0)
+        (surahCorrect.keys + surahWrong.keys + surahRecent.keys).associateWith { surah ->
+            val recent = surahRecent[surah].orEmpty()
+            val rc = recent.count { it }
+            val rw = recent.size - rc
+            if (recent.size >= SURAH_WINDOW) {
+                Score(rc, rw)
+            } else {
+                val lc = maxOf(0, (surahCorrect[surah] ?: 0) - rc)
+                val lw = maxOf(0, (surahWrong[surah] ?: 0) - rw)
+                val lt = lc + lw
+                val k = minOf(SURAH_WINDOW - recent.size, lt)
+                val fc = if (lt == 0) 0 else Math.round(k * lc / lt.toDouble()).toInt()
+                Score(rc + fc, rw + k - fc)
+            }
         }
 
     fun best(levelId: String): Int = bestScores[levelId] ?: 0
@@ -135,54 +167,70 @@ data class Progress(
 
     fun points(levels: List<Level>): Int = levels.sumOf { best(it.id) }
 
-    /** The streak still counts if the user played today or yesterday. */
+    /**
+     * The streak counts while the next streak day can still follow: a day is earned after [STREAK_MIN_ANSWERS]
+     * answers, and one missed day is forgiven.
+     */
     fun currentDayStreak(today: Long): Int =
-        if (lastStreakDay != NO_DAY && today - lastStreakDay <= 1) dayStreak else 0
+        if (lastStreakDay != NO_DAY && today - lastStreakDay <= 2) dayStreak else 0
 
     fun answersToday(today: Long): Int = if (lastActiveDay == today) answersOnLastActiveDay else 0
 
     fun withAnswer(style: GameStyle, surahIndex: Int, correct: Boolean, day: Long): Progress {
         val sameDay = lastActiveDay != NO_DAY && day == lastActiveDay
+        val answersToday = if (sameDay) answersOnLastActiveDay + 1 else 1
         val run = if (correct) correctRun + 1 else 0
-        val base = copy(
+        var next = copy(
             // A clock that went backwards moves the "today" counters back with it, so they never freeze.
             lastActiveDay = day,
-            answersOnLastActiveDay = if (sameDay) answersOnLastActiveDay + 1 else 1,
+            answersOnLastActiveDay = answersToday,
             correctRun = run,
             bestCorrectRun = maxOf(bestCorrectRun, run),
         )
+        if (answersToday == STREAK_MIN_ANSWERS) next = next.withStreakDay(day)
+        if (style.countsForSurahStrength) {
+            val recent = (surahRecent[surahIndex].orEmpty() + correct).takeLast(SURAH_WINDOW)
+            next = next.copy(
+                surahRecent = surahRecent + (surahIndex to recent),
+                surahLastDay = surahLastDay + (surahIndex to day),
+            )
+            next = if (correct) {
+                next.copy(surahCorrect = surahCorrect + (surahIndex to (surahCorrect[surahIndex] ?: 0) + 1))
+            } else {
+                next.copy(surahWrong = surahWrong + (surahIndex to (surahWrong[surahIndex] ?: 0) + 1))
+            }
+        }
         return if (correct) {
-            base.copy(
+            next.copy(
                 totalCorrect = totalCorrect + 1,
-                surahCorrect = surahCorrect + (surahIndex to (surahCorrect[surahIndex] ?: 0) + 1),
                 styleCorrect = styleCorrect + (style.key to (styleCorrect[style.key] ?: 0) + 1),
             )
         } else {
-            base.copy(
+            next.copy(
                 totalWrong = totalWrong + 1,
-                surahWrong = surahWrong + (surahIndex to (surahWrong[surahIndex] ?: 0) + 1),
                 styleWrong = styleWrong + (style.key to (styleWrong[style.key] ?: 0) + 1),
             )
         }
     }
 
-    fun withCompletedRound(record: RoundRecord): Progress {
+    /** [day] reached [STREAK_MIN_ANSWERS] answers: it extends the streak, or restarts it after more than a missed day. */
+    private fun withStreakDay(day: Long): Progress {
         val streak = when {
             lastStreakDay == NO_DAY -> 1
-            record.day == lastStreakDay -> dayStreak
-            record.day == lastStreakDay + 1 -> dayStreak + 1
+            day == lastStreakDay -> dayStreak
+            day - lastStreakDay in 1..2 -> dayStreak + 1
             // The clock moved back, or a day in the future was stored: keep the streak and continue from today.
-            record.day < lastStreakDay -> dayStreak
+            day < lastStreakDay -> dayStreak
             else -> 1
         }
-        return copy(
-            lastStreakDay = record.day,
-            dayStreak = streak,
-            bestDayStreak = maxOf(bestDayStreak, streak),
-            roundsCompleted = roundsCompleted + 1,
-            recentRounds = (listOf(record) + recentRounds).take(MAX_RECENT_ROUNDS),
-        )
+        return copy(lastStreakDay = day, dayStreak = streak, bestDayStreak = maxOf(bestDayStreak, streak))
     }
+
+    fun withCompletedRound(record: RoundRecord): Progress = copy(
+        roundsCompleted = roundsCompleted + 1,
+        recentRounds = (listOf(record) + recentRounds).take(MAX_RECENT_ROUNDS),
+        levelLastDay = levelLastDay + (record.mode to (levelLastDay[record.mode].orEmpty() + (record.levelId to record.day))),
+    )
 
     /**
      * What "Clear statistics" leaves: the best score of every level (as the dialog says) and the settings,
@@ -196,6 +244,18 @@ data class Progress(
         language = language,
         mushafEdition = mushafEdition,
         quranFontSize = quranFontSize,
+        lastPlayed = lastPlayed,
+        autoAdvance = autoAdvance,
+        autoPlayNoticeShown = autoPlayNoticeShown,
+        welcomeDismissed = welcomeDismissed,
+    )
+
+    /** "Reset this surah": forgets its answers only; the overall totals and the other surahs stay. */
+    fun withoutSurah(index: Int): Progress = copy(
+        surahCorrect = surahCorrect - index,
+        surahWrong = surahWrong - index,
+        surahRecent = surahRecent - index,
+        surahLastDay = surahLastDay - index,
     )
 
     fun withQuranFontSize(size: Int): Progress =
@@ -235,6 +295,12 @@ data class Progress(
         const val QURAN_FONT_MIN = 14
         const val QURAN_FONT_MAX = 32
         const val QURAN_FONT_DEFAULT = 22
+
+        /** Answers kept per surah for its strength. */
+        const val SURAH_WINDOW = 10
+
+        /** Answers in a day for it to count towards the day streak. */
+        const val STREAK_MIN_ANSWERS = 10
     }
 }
 
@@ -243,7 +309,10 @@ internal object ProgressSerializer : Serializer<Progress> {
     // instead of discarding the whole file.
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
 
-    override val defaultValue = Progress()
+    // A fresh install follows the device language when the app has it. The data-class default stays English so that
+    // an existing file without a language key (encodeDefaults = false) keeps reading as English.
+    override val defaultValue: Progress
+        get() = Progress(language = AppLanguage.forTag(Locale.getDefault().language) ?: AppLanguage.English)
 
     override suspend fun readFrom(input: InputStream): Progress =
         try {
@@ -390,6 +459,26 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun setAutoPlay(enabled: Boolean) {
         store.updateData { it.copy(autoPlay = enabled) }
+    }
+
+    suspend fun setLastPlayed(mode: GameMode, levelId: String) {
+        store.updateData { it.copy(lastPlayed = LastPlayed(mode.key, levelId)) }
+    }
+
+    suspend fun setAutoAdvance(enabled: Boolean) {
+        store.updateData { it.copy(autoAdvance = enabled) }
+    }
+
+    suspend fun markAutoPlayNoticeShown() {
+        store.updateData { it.copy(autoPlayNoticeShown = true) }
+    }
+
+    suspend fun dismissWelcome() {
+        store.updateData { it.copy(welcomeDismissed = true) }
+    }
+
+    suspend fun resetSurah(index: Int) {
+        store.updateData { it.withoutSurah(index) }
     }
 
     suspend fun setLanguage(language: AppLanguage) {

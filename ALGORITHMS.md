@@ -16,7 +16,12 @@ Where's the Ayah (`GameStyle.AyahPosition`) has no wrong-option algorithm: its t
 
 ```mermaid
 flowchart TD
-    A["Level + style"] --> B{"Level is openings?"}
+    A["Level + style"] --> R{"Review round of weak surahs?"}
+    R -- yes --> S["Prompt pool = Next Ayah prompts of exactly those surahs"]
+    S --> T0["Question n comes from surah n mod count, in the given order: one question per weak surah in turn"]
+    T0 --> T1["Within the surah: a random prompt not among the last questionsPerRound - 1 dealt, else any of its prompts"]
+    T1 --> N["Next prompt"]
+    R -- no --> B{"Level is openings?"}
     B -- yes --> C["Prompt = first 2 ayahs of each surah in range"]
     B -- no --> D["All ayahs in the level's surah range"]
     D --> E{"Style"}
@@ -36,8 +41,10 @@ flowchart TD
     J --> L["Shuffled deck: each prompt once, then reshuffle"]
     K --> L
     L --> M["Skip prompts among the last 19 dealt (practice round: last questionsPerRound - 1); only the last one when the pool has no more prompts than a round (20, or questionsPerRound in practice)"]
-    M --> N["Next prompt"]
+    M --> N
 ```
+
+The review round ("Review weak surahs" in Statistics → Surahs) is a practice Next Ayah level (`Levels.review`, one id `ayah:review:practice`, 10 questions, no best score). The surahs are `Stats.reviewSurahs`: the 10 weakest by `weakestFirst`, the one practised longest ago first. Its wrong options are built as in section 4.
 
 ## 2. Guess Surah: Regular and Survival
 
@@ -137,7 +144,7 @@ flowchart TD
     B --> C["Correct option = that side's position in the order"]
 ```
 
-The edition is a setting (`Progress.mushafEdition`, default v1) read when a round starts. Each edition has its own layout file, so the same ayah can start on a different page, and on a different side, in the other print; the prompt pool is built from that edition's layout.
+The edition is a setting (`Progress.mushafEdition`, default v1) read when a round starts. Each edition has its own layout file, so the same ayah can start on a different page, and on a different side, in the other print; the prompt pool is built from that edition's layout. Each question carries the page (`Question.page`), which the quiz shows after the answer. With two options the style is a coin flip, so its answers count towards the overall and style totals but not towards a surah's strength (`GameStyle.countsForSurahStrength`).
 
 ## Summary
 
@@ -148,3 +155,4 @@ The edition is a setting (`Progress.mushafEdition`, default v1) read when a roun
 | Guess Surah fillers | weighted by surah length, topic overlap, typical ayah length and Makki/Madani place | weighted by surah length only |
 | Next Ayah fillers | nearby ayahs | nearby ayahs |
 | Where's the Ayah options | two fixed page sides | not offered |
+| Review round of weak surahs | Next Ayah prompts of the weak surahs, one question per surah in turn | not offered |

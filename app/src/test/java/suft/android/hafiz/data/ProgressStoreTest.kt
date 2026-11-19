@@ -3,6 +3,7 @@ package suft.android.hafiz.data
 import androidx.datastore.core.DataStore
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,5 +112,29 @@ class ProgressStoreTest {
             emit(b)
         }
         assertEquals(listOf(a, b), ProgressRepository(store).progress.take(2).toList())
+    }
+
+    @Test
+    fun freshInstallFollowsDeviceLanguage() = runBlocking {
+        val saved = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.GERMAN)
+            val file = File(tmp.root, "fresh.json")
+            assertEquals(AppLanguage.German, createProgressStore(file, scope).data.first().language)
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    @Test
+    fun existingFileKeepsEnglish() = runBlocking {
+        val saved = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.GERMAN)
+            val file = File(tmp.root, "existing.json").apply { writeText("""{"totalCorrect":1}""") }
+            assertEquals(AppLanguage.English, createProgressStore(file, scope).data.first().language)
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 }

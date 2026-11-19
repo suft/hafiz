@@ -59,14 +59,14 @@ EXTRA = {
 LABELS = {
     "ar": {"play": "العب", "regular": "عادي", "guess": "آية وسورة", "position": "أين الآية؟",
            "stats": "إحصائيات", "surahs": "السور", "credits": "شكر وتقدير", "sources": "المصادر",
-           "settings": "الإعدادات", "larger": "تكبير الخط", "next": "آيات", "survival": "البقاء",
+           "settings": "الإعدادات", "larger": "تكبير الخط", "next": "الآية التالية", "survival": "البقاء",
            "revelation": "مكية أم مدنية", "revelation_question": "أين نزلت هذه السورة؟",
-           "game_over": "انتهت اللعبة", "guide": "طريقة اللعب", "guide_heading": "أنواع الأسئلة"},
+           "game_over": "النتيجة", "guide": "طريقة اللعب", "guide_heading": "أنواع الأسئلة"},
     "en": {"play": "Play", "regular": "Regular", "guess": "Guess the Surah", "position": "Where's the Ayah?",
            "stats": "Statistics", "surahs": "Surahs", "credits": "Credits", "sources": "Sources",
            "settings": "Settings", "larger": "Larger text", "next": "Next Ayah", "survival": "Survival",
            "revelation": "Makki or Madani", "revelation_question": "Where was this surah revealed?",
-           "game_over": "Game over", "guide": "How to play", "guide_heading": "Question styles"},
+           "game_over": "Result", "guide": "How to play", "guide_heading": "Question styles"},
 }
 LANGUAGE = {"ar": "Arabic", "en": "English"}
 BUILD = ROOT / "build"

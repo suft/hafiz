@@ -13,7 +13,7 @@ object SystemAppLanguage {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         val locales = context.getSystemService(LocaleManager::class.java)?.applicationLocales ?: return null
         if (locales.isEmpty) return null
-        return AppLanguage.entries.firstOrNull { it.tag == locales[0].language }
+        return AppLanguage.forTag(locales[0].language)
     }
 
     /** Records [language] as the system per-app language; no-op below Android 13. */

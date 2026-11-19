@@ -163,6 +163,41 @@ interface Strings {
     val madani: String
     val revelationGood: String
     val revelationNeedsReview: String
+
+    val close: String
+    fun correctAnswerIs(answer: String): String
+    val nextLevel: String
+    val autoPlayNotice: String
+    val turnOff: String
+    val autoPlayDescription: String
+    val autoAdvanceLabel: String
+    val autoAdvanceNote: String
+    fun pageInEdition(page: Int, edition: String): String
+    val leaveRoundTitle: String
+    val leaveRoundBody: String
+    val leave: String
+    val keepPlaying: String
+    val continueLabel: String
+    val upNext: String
+    val levelsMastered: String
+    fun masteryRule(mastery: Int, questions: Int): String
+    val quickGame: String
+    val welcomeTitle: String
+    val welcomeBody: String
+    fun mushafEditionNote(edition: MushafEdition): String
+    val unavailableTapToRetry: String
+    fun styleNotOffered(style: String): String
+    fun surahNumbers(first: Int, last: Int): String
+    val reviewWeakSurahs: String
+    val tierFew: String
+    val guessingLevel: String
+    fun streakAtRisk(remaining: Int): String
+    fun answersSoFar(n: Int): String
+    val resetSurah: String
+    fun resetSurahQuestion(name: String): String
+    val resetSurahBody: String
+    val reset: String
+    val practiseNextWeak: String
 }
 
 fun stringsFor(language: AppLanguage): Strings = when (language) {

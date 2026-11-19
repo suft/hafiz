@@ -70,9 +70,11 @@ object ItalianStrings : Strings {
             "Normale conserva il tuo round migliore di ogni livello e Sopravvivenza la tua partita migliore di ogni livello. " +
             "Mutashabihat non ha livelli: le sue domande provengono da tutto il Corano."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
-        "$styleTitle: un round Normale ha ${questionsCount(questions)}; un punteggio di ${number(mastery)} o più supera il livello."
+        "$styleTitle: un round Normale ha ${questionsCount(questions)}; un punteggio di ${number(mastery)} o più padroneggia il livello."
     override val guideStatsHeading = "Statistiche e ripasso"
-    override val guideStats = "Le statistiche mostrano la tua precisione e le sure da ripassare; da lì puoi iniziare un round di ripasso per una singola sura."
+    override val guideStats =
+        "Le statistiche mostrano la tua precisione e le sure da ripassare. Avvia un round di ripasso per una singola sura dalle statistiche, o con «Ripassa le sure più deboli». " +
+            "Un giorno conta per la tua serie dopo ${number(10)} risposte; un giorno saltato viene perdonato."
     override val guideSettings
         get() = "L’ingranaggio in alto nel menu principale cambia la lingua dell’app e il mushaf usato da " +
             "${styleTitle(GameStyle.AyahPosition)}: la ${mushafEditionName(MushafEdition.V1).replaceFirstChar { it.lowercase() }}, predefinita, o la " +
@@ -137,7 +139,7 @@ object ItalianStrings : Strings {
     override val levelMastered = "Bravo! Hai padroneggiato questo livello"
     override val keepReviewing = "Bene, continua a ripassare per superarlo"
     override val needsReview = "Questo livello ha bisogno di più ripasso"
-    override val surahReviewMastered = "Bravo! Conosci bene questa sura"
+    override val surahReviewMastered = "Bel round!"
     override val surahNeedsReview = "Questa sura ha bisogno di più ripasso"
     override fun newRecord(previous: Int) = "Nuovo record! (precedente: ${number(previous)})"
     override val shareResult = "Condividi il risultato"
@@ -158,7 +160,7 @@ object ItalianStrings : Strings {
     override val clear = "Cancella"
     override val cancel = "Annulla"
     override val statisticsEmpty = "Rispondi ad alcune domande per vedere qui le sure da ripassare."
-    override val noMistakes = "Masha'Allah! Nessun errore finora."
+    override val noMistakes = "Nessun errore finora."
     override val surahsToReview = "Sure da ripassare"
     override val accuracy = "Precisione"
     override fun correctAnswers(n: Int) = "Risposte esatte: ${number(n)}"
@@ -209,4 +211,40 @@ object ItalianStrings : Strings {
     override val madani = "Medinese"
     override val revelationGood = "Bravo! Continua per un punteggio perfetto"
     override val revelationNeedsReview = "Ripassa dove sono state rivelate le sure e riprova"
+
+    override val close = "Chiudi"
+    override fun correctAnswerIs(answer: String) = "Risposta esatta: $answer"
+    override val nextLevel = "Livello successivo"
+    override val autoPlayNotice = "La recitazione parte automaticamente"
+    override val turnOff = "Disattiva"
+    override val autoPlayDescription = "Riproduci la recitazione automaticamente"
+    override val autoAdvanceLabel = "Avanza automaticamente"
+    override val autoAdvanceNote = "Disattivato: la risposta resta sullo schermo finché non tocchi Avanti"
+    override fun pageInEdition(page: Int, edition: String) = "Pagina ${number(page)} · $edition"
+    override val leaveRoundTitle = "Uscire da questo round?"
+    override val leaveRoundBody = "Le tue risposte finora vengono conservate."
+    override val leave = "Esci"
+    override val keepPlaying = "Continua a giocare"
+    override val continueLabel = "Continua"
+    override val upNext = "Prossimo"
+    override val levelsMastered = "livelli padroneggiati"
+    override fun masteryRule(mastery: Int, questions: Int) = "Padroneggiare un livello: ${number(mastery)} esatte su ${number(questions)}"
+    override val quickGame = "Partita veloce"
+    override val welcomeTitle = "Sei nuovo?"
+    override val welcomeBody = "Scopri come funzionano i tipi di domanda e le modalità di gioco prima del tuo primo round."
+    override fun mushafEditionNote(edition: MushafEdition) = "Pagine dell’edizione di Medina del ${number(edition.hijriYear)} H"
+    override val unavailableTapToRetry = "Impossibile caricare. Tocca per riprovare."
+    override fun styleNotOffered(style: String) = "«$style» non è disponibile in questa modalità: con sole due risposte non ci sono versetti simili."
+    override fun surahNumbers(first: Int, last: Int) =
+        if (first == last) "Sura ${number(first)}" else "Sure ${number(first)}–${number(last)}"
+    override val reviewWeakSurahs = "Ripassa le sure più deboli"
+    override val tierFew = "Poche risposte"
+    override val guessingLevel = "Tirare a indovinare"
+    override fun streakAtRisk(remaining: Int) = "Rispondi ad altre ${number(remaining)} domande oggi per mantenere la tua serie"
+    override fun answersSoFar(n: Int) = "${questionsCount(n)} finora"
+    override val resetSurah = "Azzera questa sura"
+    override fun resetSurahQuestion(name: String) = "Azzerare la sura $name?"
+    override val resetSurahBody = "Questo cancella le risposte di questa sura. Le altre statistiche vengono conservate."
+    override val reset = "Azzera"
+    override val practiseNextWeak = "Esercitati sulla prossima sura debole"
 }

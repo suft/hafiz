@@ -23,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import suft.android.hafiz.AppContainer
@@ -35,7 +37,14 @@ import suft.android.hafiz.ui.icons.HafizIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(container: AppContainer, progress: Progress, quran: Quran, onBack: () -> Unit, onPractice: (Int) -> Unit) {
+fun StatsScreen(
+    container: AppContainer,
+    progress: Progress,
+    quran: Quran,
+    onBack: () -> Unit,
+    onPractice: (Int) -> Unit,
+    onReview: (List<Int>) -> Unit,
+) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val strings = LocalStrings.current
@@ -72,7 +81,17 @@ fun StatsScreen(container: AppContainer, progress: Progress, quran: Quran, onBac
             }
             when (tab) {
                 0 -> OverviewTab(progress, quran, bottomPadding, overviewState)
-                1 -> SurahsTab(progress, quran, selectedSurah, { selectedSurah = it }, onPractice, bottomPadding, surahsState)
+                1 -> SurahsTab(
+                    progress = progress,
+                    quran = quran,
+                    selected = selectedSurah,
+                    onSelect = { selectedSurah = it },
+                    onPractice = onPractice,
+                    onReview = onReview,
+                    onResetSurah = { index -> scope.launch { container.progress.resetSurah(index) } },
+                    bottomPadding = bottomPadding,
+                    listState = surahsState,
+                )
                 else -> ActivityTab(progress, quran, today, bottomPadding, activityState)
             }
         }
@@ -100,6 +119,6 @@ internal fun SectionHeader(text: String) {
         text,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
     )
 }

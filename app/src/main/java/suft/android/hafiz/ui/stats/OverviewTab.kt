@@ -35,6 +35,7 @@ import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.domain.RunStats
 import suft.android.hafiz.domain.Score
+import suft.android.hafiz.domain.Stats
 import suft.android.hafiz.ui.components.RoundedProgressBar
 import suft.android.hafiz.ui.components.hafizCardColors
 import suft.android.hafiz.ui.i18n.LocalStrings
@@ -111,7 +112,11 @@ private fun StyleCard(style: GameStyle, progress: Progress, levels: List<Level>)
         ) {
             Text(strings.styleTitle(style), style = MaterialTheme.typography.titleLarge)
             Text(
-                if (score.total > 0) strings.statisticsSummary(score.percent, score.total) else strings.noAnswersYet,
+                when {
+                    score.total == 0 -> strings.noAnswersYet
+                    score.total < Stats.STYLE_MIN_ANSWERS -> strings.answersSoFar(score.total)
+                    else -> strings.statisticsSummary(score.percent, score.total)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -176,14 +181,14 @@ private fun OverallCard(overall: Score) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
-                    progress = { if (overall.total == 0) 0f else overall.accuracy.toFloat() },
+                    progress = { if (overall.total < Stats.OVERALL_MIN_ANSWERS) 0f else overall.accuracy.toFloat() },
                     modifier = Modifier.size(96.dp),
                     strokeWidth = 8.dp,
                     trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
                     strokeCap = StrokeCap.Round,
                 )
                 Text(
-                    if (overall.total == 0) "—" else strings.percent(overall.percent),
+                    if (overall.total < Stats.OVERALL_MIN_ANSWERS) "—" else strings.percent(overall.percent),
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }

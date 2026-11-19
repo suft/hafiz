@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,12 +31,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -57,6 +71,8 @@ internal fun SurahsTab(
     selected: Int?,
     onSelect: (Int) -> Unit,
     onPractice: (Int) -> Unit,
+    onReview: (List<Int>) -> Unit,
+    onResetSurah: (Int) -> Unit,
     bottomPadding: Dp,
     listState: LazyListState = rememberLazyListState(),
 ) {
@@ -79,7 +95,7 @@ internal fun SurahsTab(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        item { SurahMap(scores, quran, selected, onSelect, onPractice) }
+        item { SurahMap(scores, quran, selected, onSelect, onPractice, onResetSurah) }
 
         if (progress.overall.total == 0) {
             item {
@@ -96,10 +112,12 @@ internal fun SurahsTab(
         }
 
         if (ranked.isEmpty()) {
+            // "No mistakes" says little after a handful of answers; until then the page reads as still empty.
+            val enoughAnswers = scores.values.sumOf { it.total } >= Stats.NO_MISTAKES_MIN_ANSWERS
             item {
                 Text(
-                    strings.noMistakes,
-                    style = MaterialTheme.typography.titleMedium,
+                    if (enoughAnswers) strings.noMistakes else strings.statisticsEmpty,
+                    style = if (enoughAnswers) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -107,6 +125,12 @@ internal fun SurahsTab(
                 )
             }
         } else {
+            item {
+                Button(
+                    onClick = { onReview(Stats.reviewSurahs(scores, progress.surahLastDay)) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(strings.reviewWeakSurahs) }
+            }
             item { SectionHeader(strings.surahsToReview) }
             itemsIndexed(ranked, key = { _, entry -> "weak-${entry.surahIndex}" }) { i, item ->
                 SurahRow(
@@ -139,6 +163,18 @@ private val MIN_CELL = 48.dp
 private val CELL_GAP = 4.dp
 private val CellShape = RoundedCornerShape(8.dp)
 
+/** A dashed rounded outline drawn inside the bounds: the "too few answers" cell and its legend swatch. */
+private fun Modifier.dashedOutline(color: Color, width: Dp = 1.5.dp, radius: Dp = 8.dp): Modifier = drawBehind {
+    val stroke = width.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(stroke / 2, stroke / 2),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius(radius.toPx()),
+        style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SurahMap(
@@ -147,16 +183,18 @@ private fun SurahMap(
     selected: Int?,
     onSelect: (Int) -> Unit,
     onPractice: (Int) -> Unit,
+    onResetSurah: (Int) -> Unit,
 ) {
     val strings = LocalStrings.current
     val quizColors = LocalQuizColors.current
     val scheme = MaterialTheme.colorScheme
+    var confirmReset by rememberSaveable(selected) { mutableStateOf(false) }
 
     fun tierColor(tier: SurahTier): Color = when (tier) {
-        SurahTier.NotPractised -> scheme.surfaceContainerHigh
-        SurahTier.Weak -> quizColors.wrong.copy(alpha = 0.30f)
+        SurahTier.NotPractised, SurahTier.Few -> scheme.surfaceContainerHigh
+        SurahTier.Weak -> quizColors.review.copy(alpha = 0.25f)
         SurahTier.Fair -> quizColors.gold.copy(alpha = 0.40f)
-        SurahTier.Strong -> quizColors.correct.copy(alpha = 0.35f)
+        SurahTier.Strong -> quizColors.correct.copy(alpha = STRONG_TINT_ALPHA)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -170,23 +208,33 @@ private fun SurahMap(
                             val tier = Stats.tier(scores[i])
                             val tierLabel = when (tier) {
                                 SurahTier.NotPractised -> strings.tierNotPractised
+                                SurahTier.Few -> strings.tierFew
                                 SurahTier.Weak -> strings.tierWeak
                                 SurahTier.Fair -> strings.tierFair
                                 SurahTier.Strong -> strings.tierStrong
                             }
-                            // The tier is not told by colour alone: Weak cells are outlined, Strong cells carry a check.
+                            val isSelected = selected == i
+                            // The tier is not told by colour alone: Few cells are dashed, Weak cells outlined,
+                            // Fair cells carry a dot and Strong cells a check.
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
                                     .then(
-                                        if (selected == i) Modifier.border(2.dp, scheme.primary, CellShape).padding(3.dp) else Modifier,
+                                        if (isSelected) Modifier.border(2.dp, scheme.primary, CellShape).padding(3.dp) else Modifier,
                                     )
                                     .clip(CellShape)
                                     .background(tierColor(tier))
-                                    .then(if (tier == SurahTier.Weak) Modifier.border(2.dp, quizColors.wrong, CellShape) else Modifier)
-                                    .clickable { onSelect(i) }
+                                    .then(
+                                        when (tier) {
+                                            SurahTier.Weak -> Modifier.border(2.dp, quizColors.review, CellShape)
+                                            SurahTier.Few -> Modifier.dashedOutline(scheme.onSurfaceVariant)
+                                            else -> Modifier
+                                        },
+                                    )
+                                    .clickable(role = Role.Button) { onSelect(i) }
                                     .semantics {
+                                        this.selected = isSelected
                                         contentDescription = strings.surahCell(name, tierLabel, scores[i]?.takeIf { it.total > 0 }?.percent)
                                     },
                                 contentAlignment = Alignment.Center,
@@ -196,6 +244,16 @@ private fun SurahMap(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = scheme.onSurface,
                                 )
+                                if (tier == SurahTier.Fair) {
+                                    Box(
+                                        Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(3.dp)
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(scheme.onSurfaceVariant),
+                                    )
+                                }
                                 if (tier == SurahTier.Strong) {
                                     Icon(
                                         HafizIcons.Check,
@@ -218,13 +276,15 @@ private fun SurahMap(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             LegendEntry(tierColor(SurahTier.NotPractised), strings.tierNotPractised)
-            LegendEntry(tierColor(SurahTier.Weak), strings.tierWeak, LegendMarker.OutlinedSwatch, accent = quizColors.wrong)
-            LegendEntry(tierColor(SurahTier.Fair), strings.tierFair)
+            LegendEntry(tierColor(SurahTier.Few), strings.tierFew, LegendMarker.DashedSwatch, accent = scheme.onSurfaceVariant)
+            LegendEntry(tierColor(SurahTier.Weak), strings.tierWeak, LegendMarker.OutlinedSwatch, accent = quizColors.review)
+            LegendEntry(tierColor(SurahTier.Fair), strings.tierFair, LegendMarker.DotSwatch, accent = scheme.onSurfaceVariant)
             LegendEntry(tierColor(SurahTier.Strong), strings.tierStrong, LegendMarker.CheckedSwatch, accent = quizColors.correct)
         }
 
         selected?.let { index ->
             val score = scores[index]
+            val practised = score != null && score.total > 0
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = hafizCardColors(),
@@ -239,7 +299,7 @@ private fun SurahMap(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            if (score != null && score.total > 0) {
+                            if (score != null && practised) {
                                 strings.surahCounts(score.correct, score.wrong)
                             } else {
                                 strings.notPractisedYet
@@ -248,34 +308,83 @@ private fun SurahMap(
                             color = scheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { onPractice(index) }) { Text(strings.practice) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = { onPractice(index) }) { Text(strings.practice) }
+                        if (practised) {
+                            TextButton(onClick = { confirmReset = true }) { Text(strings.resetSurah) }
+                        }
+                    }
                 }
+            }
+            if (confirmReset) {
+                AlertDialog(
+                    onDismissRequest = { confirmReset = false },
+                    title = { Text(strings.resetSurahQuestion(quran.surahs[index].displayName(strings.language))) },
+                    text = { Text(strings.resetSurahBody) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmReset = false
+                            onResetSurah(index)
+                        }) { Text(strings.reset) }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(strings.cancel) } },
+                )
             }
         }
     }
 }
 
+/** Tint of a Strong cell; the check in `correct` on top needs 3 : 1 against it (3.7 : 1 light, 7 : 1 dark on the page). */
+private const val STRONG_TINT_ALPHA = 0.20f
+
 /** How a [LegendEntry] draws its marker; the map and the chart say more than colour alone. */
-internal enum class LegendMarker { Swatch, OutlinedSwatch, CheckedSwatch, Dot, Ring }
+internal enum class LegendMarker { Swatch, OutlinedSwatch, DashedSwatch, DotSwatch, CheckedSwatch, Dot, Ring, Dash }
 
 @Composable
 internal fun LegendEntry(color: Color, label: String, marker: LegendMarker = LegendMarker.Swatch, accent: Color = color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         when (marker) {
-            LegendMarker.Swatch, LegendMarker.OutlinedSwatch, LegendMarker.CheckedSwatch -> Box(
+            LegendMarker.Swatch,
+            LegendMarker.OutlinedSwatch,
+            LegendMarker.DashedSwatch,
+            LegendMarker.DotSwatch,
+            LegendMarker.CheckedSwatch,
+            -> Box(
                 Modifier
                     .size(12.dp)
                     .clip(CellShape)
                     .background(color)
-                    .then(if (marker == LegendMarker.OutlinedSwatch) Modifier.border(2.dp, accent, CellShape) else Modifier),
+                    .then(
+                        when (marker) {
+                            LegendMarker.OutlinedSwatch -> Modifier.border(2.dp, accent, CellShape)
+                            LegendMarker.DashedSwatch -> Modifier.dashedOutline(accent, width = 1.dp, radius = 4.dp)
+                            else -> Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (marker == LegendMarker.CheckedSwatch) {
                     Icon(HafizIcons.Check, contentDescription = null, tint = accent, modifier = Modifier.size(8.dp))
                 }
+                if (marker == LegendMarker.DotSwatch) {
+                    Box(Modifier.align(Alignment.TopStart).padding(1.dp).size(4.dp).clip(CircleShape).background(accent))
+                }
             }
             LegendMarker.Dot -> Box(Modifier.size(10.dp).clip(CircleShape).background(color))
             LegendMarker.Ring -> Box(Modifier.size(10.dp).border(2.dp, color, CircleShape))
+            LegendMarker.Dash -> Box(
+                Modifier
+                    .size(12.dp, 2.dp)
+                    .drawBehind {
+                        drawLine(
+                            color,
+                            Offset(0f, size.height / 2),
+                            Offset(size.width, size.height / 2),
+                            strokeWidth = size.height,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())),
+                        )
+                    },
+            )
         }
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
     }
@@ -303,7 +412,7 @@ private fun SurahRow(rank: Int, name: String, score: Score, highlight: Boolean, 
                 Text(
                     strings.percent(score.percent),
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (score.percent >= Stats.FAIR_PERCENT) quizColors.correct else quizColors.wrong,
+                    color = if (score.percent >= Stats.FAIR_PERCENT) quizColors.correct else quizColors.review,
                 )
             }
             Spacer(Modifier.height(6.dp))
