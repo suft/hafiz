@@ -208,7 +208,7 @@ class ProgressTest {
 
     @Test
     fun revelationGamesKeepBestAndFeedActivity() {
-        val p = Progress().withRevelationGame(3, 5, day = 10).withRevelationGame(2, 5, day = 11)
+        val p = Progress().withQuickGame("revelation", 3, 5, day = 10).withQuickGame("revelation", 2, 5, day = 11)
         assertEquals(3, p.best("revelation"))
         assertEquals(2, p.roundsCompleted)
         assertEquals(0, p.dayStreak)

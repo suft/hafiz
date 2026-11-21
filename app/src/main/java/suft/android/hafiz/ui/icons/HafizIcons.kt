@@ -35,6 +35,7 @@ object HafizIcons {
     val ModeSurvival: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_fire)
     val ModeMutashabihat: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_copy)
     val Mosque: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_mosque)
+    val SurahOrder: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_sort_ascending)
     val StyleGuessSurah: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_list_checks)
     val StyleNextAyah: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_caret_double_right)
     val StylePosition: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_map_pin)

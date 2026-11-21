@@ -10,6 +10,7 @@ MODALITÀ DI GIOCO
 • Sopravvivenza: domande senza fine; il primo errore chiude la partita.
 • Mutashabihat: domande su tutto il Corano le cui risposte sbagliate sono versetti e sure simili; tre errori chiudono la partita.
 • Meccana o Medinese: indica dove è stata rivelata ciascuna di cinque sure.
+• Ordine delle sure: metti quattro sure nell’ordine del mushaf, per cinque round.
 
 I livelli vanno dalle sure brevi del Juz' 'Amma a tutto il Corano. Le risposte sbagliate sono scelte per somigliare a quella giusta: devi conoscere il testo, non indovinare dalla lunghezza o dallo stile.
 Puoi anche creare livelli personalizzati con le sure o i juz' che scegli.

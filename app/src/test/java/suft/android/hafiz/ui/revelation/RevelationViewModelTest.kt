@@ -121,7 +121,7 @@ class RevelationViewModelTest {
     @Test
     fun storedBestIsLoaded() {
         val container = testContainer(tmp)
-        runBlocking { container.progress.recordRevelationGame(3, 5) }
+        runBlocking { container.progress.recordQuickGame("revelation", 3, 5) }
         val (_, vm) = start(container)
         idleMainUntil { vm.state.value.previousBest == 3 }
     }

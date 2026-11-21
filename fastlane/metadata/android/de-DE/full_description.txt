@@ -10,6 +10,7 @@ SPIELMODI
 • Überleben: Endlose Fragen; der erste Fehler beendet das Spiel.
 • Mutashabihat: Fragen aus dem ganzen Koran, deren falsche Optionen ähnliche Verse und Suren sind; drei Fehler beenden das Spiel.
 • Mekkanisch oder Medinensisch: Sag, wo jede von fünf Suren offenbart wurde.
+• Reihenfolge der Suren: Bringe vier Suren in die Reihenfolge des Mushaf, fünf Runden lang.
 
 Die Stufen reichen von den kurzen Suren des Juz' 'Amma bis zum ganzen Koran. Falsche Optionen werden so gewählt, dass sie der richtigen Antwort ähneln; du musst also den Text kennen und kannst nicht nach Länge oder Stil raten.
 Du kannst auch eigene Stufen aus Suren oder Juz' deiner Wahl anlegen.

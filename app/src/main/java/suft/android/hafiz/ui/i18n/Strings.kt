@@ -14,6 +14,11 @@ interface Strings {
 
     fun fraction(part: Int, whole: Int): String = "${number(part)} / ${number(whole)}"
 
+    /** "Al-Mulk (67)" / "الملك (٦٧)". */
+    fun surahWithNumber(name: String, surahNumber: Int): String = "$name (${number(surahNumber)})"
+
+    val listSeparator: String get() = if (language == AppLanguage.Arabic) "، " else ", "
+
     fun percent(value: Int): String
 
     val appName: String
@@ -161,8 +166,14 @@ interface Strings {
     fun revelationSurah(name: String): String
     val makki: String
     val madani: String
-    val revelationGood: String
+    val quickGameGood: String
     val revelationNeedsReview: String
+    val surahOrderTitle: String
+    val surahOrderSubtitle: String
+    val surahOrderQuestion: String
+    fun surahOrderAnswer(order: String): String
+    fun surahOrderSlot(position: Int): String
+    val surahOrderNeedsReview: String
 
     val close: String
     fun correctAnswerIs(answer: String): String

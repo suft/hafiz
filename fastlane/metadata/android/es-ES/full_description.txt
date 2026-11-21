@@ -10,6 +10,7 @@ MODOS DE JUEGO
 • Supervivencia: preguntas sin fin; el primer error termina la partida.
 • Mutashabihat: preguntas de todo el Corán cuyas opciones incorrectas son aleyas y suras parecidas; tres errores terminan la partida.
 • Mequí o Mediní: indica dónde fue revelada cada una de cinco suras.
+• Orden de las suras: ordena cuatro suras según el mushaf, cinco veces seguidas.
 
 Los niveles van desde las suras cortas del Juz' 'Amma hasta el Corán completo. Las opciones incorrectas se eligen para parecerse a la correcta, así que tienes que conocer el texto y no adivinar por la longitud o el estilo.
 También puedes crear niveles personalizados con las suras o los juz' que elijas.

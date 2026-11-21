@@ -41,6 +41,7 @@ import suft.android.hafiz.ui.components.hafizCardColors
 import suft.android.hafiz.ui.i18n.LocalStrings
 import suft.android.hafiz.ui.icons.HafizIcons
 import suft.android.hafiz.ui.modes.RevelationIcon
+import suft.android.hafiz.ui.modes.SurahOrderIcon
 import suft.android.hafiz.ui.modes.icon
 import suft.android.hafiz.ui.styles.icon
 import suft.android.hafiz.ui.theme.LocalQuizColors
@@ -96,6 +97,7 @@ fun GuideScreen(onBack: () -> Unit) {
                             "${strings.revelationSubtitle}\n${strings.guideRevelationSource}",
                         )
                     }
+                    GuideCard { GuideEntry(SurahOrderIcon, strings.surahOrderTitle, strings.surahOrderSubtitle) }
                 }
 
                 GuideSection(strings.guideLevelsHeading) {

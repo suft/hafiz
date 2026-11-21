@@ -10,6 +10,7 @@ GAME MODES
 • Survival: endless questions; the first mistake ends the game.
 • Mutashabihat: questions from the whole Quran whose wrong options are look-alike ayahs and surahs; three mistakes end the game.
 • Makki or Madani: say where each of five surahs was revealed.
+• Surah order: put four surahs in mushaf order, five times over.
 
 Levels run from the short surahs of Juz' 'Amma to the whole Quran. Wrong options are chosen to resemble the right answer, so you have to know the text, not guess from length or style.
 You can also build custom levels from the surahs or juz' you choose.

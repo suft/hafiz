@@ -170,7 +170,7 @@ class RevelationViewModel(
         _state.update { it.copy(finished = true) }
         val s = _state.value
         // appScope: the write must complete even if the user leaves the screen.
-        container.appScope.launch { container.progress.recordRevelationGame(s.score, s.total) }
+        container.appScope.launch { container.progress.recordQuickGame(RevelationQuiz.LEVEL_ID, s.score, s.total) }
     }
 
     override fun onCleared() {

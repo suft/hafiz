@@ -48,6 +48,7 @@ import suft.android.hafiz.domain.Level
 import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.domain.RevelationQuiz
+import suft.android.hafiz.domain.SurahOrderQuiz
 import suft.android.hafiz.ui.components.hafizCardColors
 import suft.android.hafiz.ui.i18n.LocalStrings
 import suft.android.hafiz.ui.theme.LocalQuizColors
@@ -61,6 +62,9 @@ private class LevelRound(override val record: RoundRecord, val level: Level, val
 /** A finished Makki-or-Madani game. */
 private class RevelationRound(override val record: RoundRecord) : ResolvedRound
 
+/** A finished Surah-order game. */
+private class SurahOrderRound(override val record: RoundRecord) : ResolvedRound
+
 @Composable
 internal fun ActivityTab(
     progress: Progress,
@@ -73,6 +77,7 @@ internal fun ActivityTab(
     val rounds = remember(progress.recentRounds, progress.customLevels) {
         progress.recentRounds.mapNotNull { r ->
             if (r.mode == RevelationQuiz.MODE_KEY) return@mapNotNull RevelationRound(r)
+            if (r.mode == SurahOrderQuiz.MODE_KEY) return@mapNotNull SurahOrderRound(r)
             val mode = GameMode.entries.firstOrNull { it.key == r.mode } ?: return@mapNotNull null
             Levels.byId(r.levelId, quran, progress.customLevels)?.let { LevelRound(r, it, mode) }
         }
@@ -297,6 +302,12 @@ private fun RoundRow(round: ResolvedRound, today: Long) {
             subtitle = daysAgo
             scoreText = strings.fraction(record.score, record.total)
             scoreColor = if (record.score >= RevelationQuiz.GOOD_SCORE) quizColors.correct else quizColors.wrong
+        }
+        is SurahOrderRound -> {
+            title = strings.surahOrderTitle
+            subtitle = daysAgo
+            scoreText = strings.fraction(record.score, record.total)
+            scoreColor = if (record.score >= SurahOrderQuiz.GOOD_SCORE) quizColors.correct else quizColors.wrong
         }
     }
     Card(

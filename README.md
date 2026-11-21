@@ -49,6 +49,8 @@ Survival keeps a best score per level; Mutashabihat keeps one best score per sty
 
 **مكية أم مدنية** (Makki or Madani) sits next to the modes on the Play screen. It has no styles or levels: five surahs, each answered Makki or Madani (equal chance of each; revelation places are quran.com's `revelation_place`, bundled in `domain/Revelation.kt`). The card shows the best score and every finished game appears in the activity history.
 
+**ترتيب السور** (Surah order) is the second quick game, below Makki or Madani on the Play screen, again with no styles or levels. A game is five rounds; each round offers four random surahs from the whole Quran (all twenty in a game are different) and the player taps them in mushaf order. A tap moves a surah into the next numbered slot, a tap on a filled slot puts it back, and the last slot fills itself. The four slots and the surahs still to place (two per row) fit a phone screen without scrolling. A round counts only when the whole order is right, so the score is out of 5. The card shows the best score and every finished game appears in the activity history.
+
 **أين الآية؟** (Where's the Ayah?) shows an ayah and asks which page of the open Madinah mushaf it starts on (1405H or 1421H print, chosen in Settings): the right or left page, as two buttons with arrow icons and the right page on the right. It reuses the next-ayah levels and is not offered in Mutashabihat mode (its options are fixed, with no look-alikes). Ayahs whose identical copy starts on the other side are never asked.
 
 Recitations stream from [everyayah.com](https://everyayah.com) (26 reciters). Quran text: [Tanzil](https://tanzil.net) (Simple, v1.0.2).
@@ -128,8 +130,8 @@ tools/screenshots.py             captures the Play/README screenshots on an emul
 .gplay/config.json               pins the Play package (suft.android.hafiz) for gplay
 docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
-app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest, RecitersTest)
-                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, NavigationTest, SurahsTabTest, TodayTest); all run in `mise run test`
+app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, SurahOrderQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest, RecitersTest)
+                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, SurahsTabTest, TodayTest); all run in `mise run test`
 ```
 
 ### Versions

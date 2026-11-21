@@ -77,6 +77,7 @@ import suft.android.hafiz.ui.home.HomeScreen
 import suft.android.hafiz.ui.levels.CustomLevelScreen
 import suft.android.hafiz.ui.levels.LevelsScreen
 import suft.android.hafiz.ui.modes.ModesScreen
+import suft.android.hafiz.ui.order.SurahOrderScreen
 import suft.android.hafiz.ui.quiz.QuizScreen
 import suft.android.hafiz.ui.revelation.RevelationScreen
 import suft.android.hafiz.ui.stats.StatsScreen
@@ -126,6 +127,10 @@ data class ReviewRoute(val surahs: String)
 /** Makki-or-Madani game, opened from [ModesRoute]. */
 @Serializable
 object RevelationRoute
+
+/** Surah-order game, opened from [ModesRoute]. */
+@Serializable
+object SurahOrderRoute
 
 @Serializable
 object StatsRoute
@@ -282,6 +287,7 @@ private fun AppNavHost(
                 onBack = { nav.popFrom(entry) },
                 onPick = { mode -> nav.navigateFrom(entry, StylesRoute(mode.key)) },
                 onPickRevelation = { nav.navigateFrom(entry, RevelationRoute) },
+                onPickSurahOrder = { nav.navigateFrom(entry, SurahOrderRoute) },
                 failedAssets = failedAssets,
                 onRetryAssets = container::retryAssets,
                 onHelp = { nav.navigateFrom(entry, GuideRoute) },
@@ -428,6 +434,14 @@ private fun AppNavHost(
         }
         composable<RevelationRoute> { entry ->
             RevelationScreen(
+                container = container,
+                quran = quran,
+                onBack = { nav.popFrom(entry) },
+                onMainMenu = { if (entry.isResumed()) nav.popBackStack<HomeRoute>(inclusive = false) },
+            )
+        }
+        composable<SurahOrderRoute> { entry ->
+            SurahOrderScreen(
                 container = container,
                 quran = quran,
                 onBack = { nav.popFrom(entry) },

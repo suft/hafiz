@@ -10,6 +10,7 @@ MODOS DE JOGO
 • Sobrevivência: perguntas sem fim; o primeiro erro encerra o jogo.
 • Mutashabihat: perguntas de todo o Alcorão cujas opções erradas são versículos e suratas parecidos; três erros encerram o jogo.
 • Mecana ou Medinense: diga onde cada uma de cinco suratas foi revelada.
+• Ordem das suratas: coloque quatro suratas na ordem do mushaf, em cinco rodadas.
 
 Os níveis vão das suratas curtas do Juz' 'Amma até o Alcorão inteiro. As opções erradas são escolhidas para se parecerem com a certa, então é preciso conhecer o texto, e não adivinhar pelo tamanho ou pelo estilo.
 Você também pode criar níveis personalizados com as suratas ou os juz' que escolher.

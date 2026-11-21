@@ -33,6 +33,7 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.domain.RevelationQuiz
+import suft.android.hafiz.domain.SurahOrderQuiz
 import suft.android.hafiz.ui.components.AppTopBar
 import suft.android.hafiz.ui.components.MenuCard
 import suft.android.hafiz.ui.i18n.LocalStrings
@@ -46,6 +47,7 @@ fun ModesScreen(
     onBack: () -> Unit,
     onPick: (GameMode) -> Unit,
     onPickRevelation: () -> Unit,
+    onPickSurahOrder: () -> Unit,
     failedAssets: Set<Asset>,
     onRetryAssets: () -> Unit,
     onHelp: () -> Unit,
@@ -120,6 +122,15 @@ fun ModesScreen(
                     badgeLabel = strings.best,
                     onClick = onPickRevelation,
                 )
+                val orderBest = progress.best(SurahOrderQuiz.LEVEL_ID)
+                MenuCard(
+                    icon = SurahOrderIcon,
+                    title = strings.surahOrderTitle,
+                    subtitle = strings.surahOrderSubtitle,
+                    badge = orderBest.takeIf { it > 0 }?.let { strings.fraction(it, SurahOrderQuiz.QUESTIONS) },
+                    badgeLabel = strings.best,
+                    onClick = onPickSurahOrder,
+                )
             }
         }
     }
@@ -135,3 +146,6 @@ val GameMode.icon: ImageVector
 
 /** The icon of the Makki-or-Madani game on the Play and How to play screens. */
 val RevelationIcon: ImageVector @Composable get() = HafizIcons.Mosque
+
+/** The icon of the Surah-order game on the Play and How to play screens. */
+val SurahOrderIcon: ImageVector @Composable get() = HafizIcons.SurahOrder

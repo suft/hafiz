@@ -10,6 +10,7 @@ MODES DE JEU
 • Survie : questions sans fin ; la première erreur met fin à la partie.
 • Mutashabihat : questions sur tout le Coran dont les mauvaises options sont des versets et des sourates qui se ressemblent ; trois erreurs mettent fin à la partie.
 • Mecquoise ou médinoise : dites où chacune de cinq sourates a été révélée.
+• Ordre des sourates : remettez quatre sourates dans l’ordre du mushaf, cinq fois de suite.
 
 Les niveaux vont des sourates courtes du Juz' 'Amma au Coran entier. Les mauvaises options sont choisies pour ressembler à la bonne réponse : il faut connaître le texte, pas deviner d’après la longueur ou le style.
 Vous pouvez aussi créer des niveaux personnalisés à partir des sourates ou des juz' de votre choix.

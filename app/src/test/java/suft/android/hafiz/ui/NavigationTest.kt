@@ -2,6 +2,7 @@ package suft.android.hafiz.ui
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
@@ -179,6 +180,32 @@ class NavigationTest {
         // The tiny test viewport composes only the first rows of the lazy list; scroll the round to it.
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(ArabicStrings.revelationTitle))
         rule.onNodeWithText(ArabicStrings.revelationTitle).assertIsDisplayed()
+    }
+
+    @Test
+    fun surahOrderGameAppearsInActivity() {
+        waitForHome()
+        rule.onNodeWithText(ArabicStrings.play).performClick()
+        waitForText(ArabicStrings.gameModes)
+        rule.onNodeWithText(ArabicStrings.surahOrderTitle).performScrollTo().performClick()
+        waitForText(ArabicStrings.surahOrderQuestion)
+        val pick = SemanticsMatcher("order pick") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("order.pick.") == true
+        }
+        repeat(5) {
+            // The fourth surah fills its slot by itself, so three taps judge the round.
+            rule.waitUntil(5_000) { rule.onAllNodes(pick).fetchSemanticsNodes().isNotEmpty() }
+            repeat(3) { rule.onAllNodes(pick)[0].performScrollTo().performClick() }
+            rule.onNodeWithText(ArabicStrings.next).performClick()
+        }
+        waitForText(ArabicStrings.resultTitle)
+        rule.onNodeWithText(ArabicStrings.mainMenu).performClick()
+        waitForHome()
+        rule.onNodeWithText(ArabicStrings.statistics).performScrollTo().performClick()
+        waitForText(ArabicStrings.tabActivity)
+        rule.onNodeWithText(ArabicStrings.tabActivity).performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(ArabicStrings.surahOrderTitle))
+        rule.onNodeWithText(ArabicStrings.surahOrderTitle).assertIsDisplayed()
     }
 
     @Test

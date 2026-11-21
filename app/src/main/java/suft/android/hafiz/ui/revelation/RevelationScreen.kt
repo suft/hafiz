@@ -247,7 +247,7 @@ fun RevelationScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
     if (state.finished) {
         val message = when {
             state.score == state.total -> strings.perfectScore
-            state.score >= RevelationQuiz.GOOD_SCORE -> strings.revelationGood
+            state.score >= RevelationQuiz.GOOD_SCORE -> strings.quickGameGood
             else -> strings.revelationNeedsReview
         }
         AlertDialog(
