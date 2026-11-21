@@ -66,7 +66,9 @@ object EnglishStrings : Strings {
     override val guideLevelsHeading = "Levels and mastery"
     override val guideLevels =
         "Each question style has levels covering different parts of the Quran, from the short surahs to the whole Quran. " +
-            "Regular keeps your best round on each level and Survival your best game on each level. Mutashabihat has no levels: its questions come from the whole Quran."
+            "Regular keeps your best round on each level and Survival your best game on each level. " +
+            "You can also build custom levels from the surahs or juz' you choose (below the level list). " +
+            "Mutashabihat has no levels: its questions come from the whole Quran."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle: a Regular round has ${questionsCount(questions)}; a score of ${number(mastery)} or more masters the level."
     override val guideStatsHeading = "Statistics and review"
@@ -242,4 +244,18 @@ object EnglishStrings : Strings {
     override val resetSurahBody = "This clears this surah's answers. Your other statistics are kept."
     override val reset = "Reset"
     override val practiseNextWeak = "Practise next weak surah"
+    override val customLevels = "Custom levels"
+    override val customLevelsHint = "Choose the surahs or juz' you want to practise."
+    override val newCustomLevel = "New custom level"
+    override val editCustomLevel = "Edit custom level"
+    override val customLevelName = "Name (optional)"
+    override val juzTab = "Juz'"
+    override val save = "Save"
+    override val edit = "Edit"
+    override val delete = "Delete"
+    override val moreOptions = "More options"
+    override val customLevelExists = "A custom level with this selection already exists."
+    override fun customLevelOneSurah(styleTitle: String) = "Inside one surah: not offered in $styleTitle."
+    override fun deleteCustomLevelQuestion(name: String) = "Delete “$name”?"
+    override val deleteCustomLevelBody = "Its best scores are deleted too. Rounds already played stay in your history."
 }

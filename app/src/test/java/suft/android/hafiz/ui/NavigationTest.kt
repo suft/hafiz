@@ -2,6 +2,10 @@ package suft.android.hafiz.ui
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -239,5 +243,34 @@ class NavigationTest {
         rule.onNodeWithText(ArabicStrings.developerName).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription(ArabicStrings.close).performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText(ArabicStrings.creditsTanzil).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun customLevelIsCreatedListedAndPlayed() {
+        // No audio streaming under Robolectric.
+        runBlocking { (rule.activity.application as HafizApp).container.progress.setAutoPlay(false) }
+        openStyles(GameMode.Regular)
+        rule.onNodeWithText(ArabicStrings.styleTitle(GameStyle.NextAyah)).performClick()
+        waitForText("العاديات حتى الناس")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("custom.new"))
+        rule.onNodeWithTag("custom.new").performClick()
+
+        waitForText(ArabicStrings.newCustomLevel)
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("pick.s36"))
+        rule.onNodeWithTag("pick.s36").performClick()
+        rule.onNodeWithTag("custom.save").performClick()
+
+        // The list keeps its scroll position, so the first levels are not composed; wait for the save instead.
+        val container = (rule.activity.application as HafizApp).container
+        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().customLevels.isNotEmpty() } }
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("custom.new").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("custom.s=36"))
+        rule.onNodeWithTag("custom.s=36").assert(hasText("سورة يس")).performClick()
+
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithTag(QuizTestTags.PROMPT).fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("سورة يس").fetchSemanticsNodes().size == 1
+        }
+        rule.onNodeWithText("سورة يس").assertIsDisplayed()
     }
 }

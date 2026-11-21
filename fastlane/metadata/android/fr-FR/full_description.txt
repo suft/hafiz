@@ -12,6 +12,7 @@ MODES DE JEU
 • Mecquoise ou médinoise : dites où chacune de cinq sourates a été révélée.
 
 Les niveaux vont des sourates courtes du Juz' 'Amma au Coran entier. Les mauvaises options sont choisies pour ressembler à la bonne réponse : il faut connaître le texte, pas deviner d’après la longueur ou le style.
+Vous pouvez aussi créer des niveaux personnalisés à partir des sourates ou des juz' de votre choix.
 
 ÉCOUTEZ EN JOUANT
 • 26 récitateurs, dont Mishary Alafasy, Abdul Basit, Al-Husary, Al-Minshawi, Saad Al-Ghamdi et Maher Al-Muaiqly.

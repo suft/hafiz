@@ -6,6 +6,8 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import suft.android.hafiz.domain.CustomLevel
+import suft.android.hafiz.domain.CustomLevelKind
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
@@ -251,5 +253,52 @@ class ProgressTest {
         assertEquals("Alafasy_64kbps", folder("""{"reciter":17}"""))
         assertEquals("Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com", folder("""{"reciter":18}"""))
         assertEquals(null, folder("""{"reciter":99}"""))
+    }
+
+    private val sixtyTwo = CustomLevel(CustomLevelKind.Surahs, listOf(1, 2))
+    private val yasin = CustomLevel(CustomLevelKind.Surahs, listOf(36))
+    private val oneTwoId = "surah:custom:s=1,2"
+
+    private fun withScores() = Progress(
+        customLevels = listOf(sixtyTwo, yasin),
+        bestScores = mapOf(oneTwoId to 12, "surah:custom:s=36" to 5),
+        runBestScores = mapOf(GameMode.Survival.key to mapOf(oneTwoId to 30, "surah:custom:s=36" to 9)),
+        levelLastDay = mapOf(GameMode.Regular.key to mapOf(oneTwoId to 7L, "surah:custom:s=36" to 8L)),
+        lastPlayed = LastPlayed(GameMode.Regular.key, oneTwoId),
+    ).withCompletedRound(RoundRecord(oneTwoId, 12, 20, day = 7))
+
+    @Test
+    fun changingACustomSelectionDropsItsScoresAndKeepsItsPlace() {
+        val changed = CustomLevel(CustomLevelKind.Surahs, listOf(1, 2, 3))
+        val p = withScores().withCustomLevel(changed, replacing = sixtyTwo.key)
+        assertEquals(listOf(changed, yasin), p.customLevels)
+        assertEquals(mapOf("surah:custom:s=36" to 5), p.bestScores)
+        assertEquals(mapOf("surah:custom:s=36" to 9), p.runBestScores.getValue(GameMode.Survival.key))
+        assertEquals(mapOf("surah:custom:s=36" to 8L), p.levelLastDay.getValue(GameMode.Regular.key))
+        assertEquals(null, p.lastPlayed)
+    }
+
+    @Test
+    fun renamingACustomLevelKeepsItsScores() {
+        val renamed = sixtyTwo.copy(name = "Start")
+        val p = withScores().withCustomLevel(renamed, replacing = sixtyTwo.key)
+        assertEquals(listOf(renamed, yasin), p.customLevels)
+        assertEquals(12, p.best(oneTwoId))
+        assertEquals(30, p.runBestScores.getValue(GameMode.Survival.key).getValue(oneTwoId))
+        assertEquals(LastPlayed(GameMode.Regular.key, oneTwoId), p.lastPlayed)
+    }
+
+    @Test
+    fun deletingACustomLevelKeepsItsRoundsInTheHistory() {
+        val before = withScores()
+        val p = before.withoutCustomLevel(sixtyTwo.key)
+        assertEquals(listOf(yasin), p.customLevels)
+        assertEquals(0, p.best(oneTwoId))
+        assertEquals(before.recentRounds, p.recentRounds)
+    }
+
+    @Test
+    fun clearingStatisticsKeepsCustomLevels() {
+        assertEquals(listOf(sixtyTwo, yasin), withScores().afterStatisticsReset().customLevels)
     }
 }

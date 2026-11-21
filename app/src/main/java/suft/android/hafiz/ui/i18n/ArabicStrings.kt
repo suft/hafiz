@@ -66,7 +66,9 @@ object ArabicStrings : Strings {
     override val guideLevelsHeading = "المراحل والإتقان"
     override val guideLevels =
         "لكل نوع من الأسئلة مراحل تغطي أجزاء مختلفة من القرآن، من قصار السور حتى القرآن كله. " +
-            "في الوضع العادي تُحفظ أفضل نتيجة لكل مرحلة، وفي البقاء أفضل لعبة لكل مرحلة. أما المتشابهات فبلا مراحل: أسئلتها من القرآن كله."
+            "في الوضع العادي تُحفظ أفضل نتيجة لكل مرحلة، وفي البقاء أفضل لعبة لكل مرحلة. " +
+            "ويمكنك أيضاً إنشاء مراحل مخصّصة من السور أو الأجزاء التي تختارها (أسفل قائمة المراحل). " +
+            "أما المتشابهات فبلا مراحل: أسئلتها من القرآن كله."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "«$styleTitle»: تتكون الجولة العادية من ${questionsCount(questions)}، وتُتقَن المرحلة إذا بلغت نتيجتك ${number(mastery)} أو أكثر."
     override val guideStatsHeading = "الإحصائيات والمراجعة"
@@ -249,4 +251,18 @@ object ArabicStrings : Strings {
     override val resetSurahBody = "يمسح هذا إجابات هذه السورة، وتبقى إحصائياتك الأخرى."
     override val reset = "إعادة ضبط"
     override val practiseNextWeak = "تدرّب على السورة الضعيفة التالية"
+    override val customLevels = "مراحل مخصّصة"
+    override val customLevelsHint = "اختر السور أو الأجزاء التي تريد مراجعتها."
+    override val newCustomLevel = "مرحلة مخصّصة جديدة"
+    override val editCustomLevel = "تعديل المرحلة المخصّصة"
+    override val customLevelName = "الاسم (اختياري)"
+    override val juzTab = "الأجزاء"
+    override val save = "حفظ"
+    override val edit = "تعديل"
+    override val delete = "حذف"
+    override val moreOptions = "خيارات أخرى"
+    override val customLevelExists = "توجد مرحلة مخصّصة بهذا الاختيار."
+    override fun customLevelOneSurah(styleTitle: String) = "داخل سورة واحدة: لا تُعرض في $styleTitle."
+    override fun deleteCustomLevelQuestion(name: String) = "حذف «$name»؟"
+    override val deleteCustomLevelBody = "تُحذف أفضل نتائجها أيضاً، وتبقى الجولات التي لعبتها في السجل."
 }

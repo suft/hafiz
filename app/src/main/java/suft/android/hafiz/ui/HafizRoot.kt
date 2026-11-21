@@ -59,11 +59,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import suft.android.hafiz.AppContainer
 import suft.android.hafiz.R
 import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.AppLanguage
+import suft.android.hafiz.domain.CustomLevel
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Levels
@@ -72,6 +74,7 @@ import suft.android.hafiz.ui.components.AppBackground
 import suft.android.hafiz.ui.components.AppTitle
 import suft.android.hafiz.ui.guide.GuideScreen
 import suft.android.hafiz.ui.home.HomeScreen
+import suft.android.hafiz.ui.levels.CustomLevelScreen
 import suft.android.hafiz.ui.levels.LevelsScreen
 import suft.android.hafiz.ui.modes.ModesScreen
 import suft.android.hafiz.ui.quiz.QuizScreen
@@ -103,6 +106,14 @@ data class LevelsRoute(val mode: String, val style: String)
 
 @Serializable
 data class QuizRoute(val mode: String, val style: String, val level: Int)
+
+/** A player's custom level of one style and mode, by [CustomLevel.key]. */
+@Serializable
+data class CustomQuizRoute(val mode: String, val style: String, val key: String)
+
+/** The custom-level editor; [edit] is the [CustomLevel.key] to change, or empty for a new level. */
+@Serializable
+data class CustomLevelRoute(val edit: String = "")
 
 /** Next-ayah review round for one 0-based surah, opened from Statistics. */
 @Serializable
@@ -234,10 +245,10 @@ private fun AppNavHost(
         predictivePopExitTransition = { sharedAxisExit(forward) },
     ) {
         composable<HomeRoute> { entry ->
-            val continueTo = remember(progress.lastPlayed) {
+            val continueTo = remember(progress.lastPlayed, progress.customLevels) {
                 progress.lastPlayed?.let { last ->
                     val mode = GameMode.entries.firstOrNull { it.key == last.mode }
-                    val level = Levels.byId(last.levelId, quran)?.takeIf { !it.practice }
+                    val level = Levels.byId(last.levelId, quran, progress.customLevels)?.takeIf { !it.practice }
                     if (mode != null && level != null) mode to level else null
                 }
             }
@@ -251,7 +262,15 @@ private fun AppNavHost(
                 continueTo = continueTo,
                 onContinue = {
                     continueTo?.let { (mode, level) ->
-                        nav.navigateFrom(entry, QuizRoute(mode.key, level.style.key, level.index))
+                        val custom = level.custom
+                        nav.navigateFrom(
+                            entry,
+                            if (custom != null) {
+                                CustomQuizRoute(mode.key, level.style.key, custom.key)
+                            } else {
+                                QuizRoute(mode.key, level.style.key, level.index)
+                            },
+                        )
                     }
                 },
             )
@@ -305,6 +324,44 @@ private fun AppNavHost(
                 onBack = { nav.popFrom(entry) },
                 onPlay = { level -> nav.navigateFrom(entry, QuizRoute(mode.key, style.key, level.index)) },
                 onHelp = { nav.navigateFrom(entry, GuideRoute) },
+                onPlayCustom = { level ->
+                    nav.navigateFrom(entry, CustomQuizRoute(mode.key, style.key, checkNotNull(level.custom).key))
+                },
+                onNewCustom = { nav.navigateFrom(entry, CustomLevelRoute("")) },
+                onEditCustom = { nav.navigateFrom(entry, CustomLevelRoute(it.key)) },
+                onDeleteCustom = { c -> container.appScope.launch { container.progress.deleteCustomLevel(c.key) } },
+            )
+        }
+        composable<CustomLevelRoute> { entry ->
+            val route = entry.toRoute<CustomLevelRoute>()
+            CustomLevelScreen(
+                progress = progress,
+                quran = quran,
+                editKey = route.edit,
+                onBack = { nav.popFrom(entry) },
+                onSave = { c ->
+                    container.appScope.launch { container.progress.saveCustomLevel(c, route.edit.ifEmpty { null }) }
+                    nav.popFrom(entry)
+                },
+            )
+        }
+        composable<CustomQuizRoute> { entry ->
+            val route = entry.toRoute<CustomQuizRoute>()
+            val mode = GameMode.fromKey(route.mode)
+            val style = GameStyle.fromKey(route.style)
+            val level = remember(route) {
+                val custom = progress.customLevels.firstOrNull { it.key == route.key }
+                    ?: checkNotNull(CustomLevel.fromKey(route.key))
+                Levels.custom(style, custom, quran)
+            }
+            QuizScreen(
+                container = container,
+                quran = quran,
+                level = level,
+                mode = mode,
+                onBack = { nav.popFrom(entry) },
+                onMainMenu = { if (entry.isResumed()) nav.popBackStack<HomeRoute>(inclusive = false) },
+                onNextLevel = null,
             )
         }
         composable<QuizRoute> { entry ->

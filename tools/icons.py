@@ -41,6 +41,8 @@ ICONS = [
     ("ph", "x-circle-fill", False), ("ph", "broom", False), ("ph", "list-checks", False),
     ("ph", "map-pin", False), ("ph", "arrow-fat-left", False), ("ph", "arrow-fat-right", False),
     ("ph", "minus", False), ("ph", "plus", False),
+    ("ph", "dots-three-vertical", False), ("ph", "pencil-simple", False), ("ph", "trash", False),
+    ("ph", "sliders-horizontal", False),
     ("hi", "kaaba-01", False), ("hi", "the-prophets-mosque", False),
 ]
 ALLOWED = {"d", "fill", "fill-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"}

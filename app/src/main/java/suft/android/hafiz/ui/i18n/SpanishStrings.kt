@@ -68,6 +68,7 @@ object SpanishStrings : Strings {
     override val guideLevels =
         "Cada tipo de pregunta tiene niveles que abarcan distintas partes del Corán, desde las suras cortas hasta el Corán completo. " +
             "El modo Normal guarda tu mejor ronda en cada nivel y Supervivencia tu mejor partida en cada nivel. " +
+            "También puedes crear niveles personalizados con las suras o los juz' que elijas (bajo la lista de niveles). " +
             "Mutashabihat no tiene niveles: sus preguntas proceden de todo el Corán."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle: una ronda normal tiene ${questionsCount(questions)}; una puntuación de ${number(mastery)} o más domina el nivel."
@@ -246,4 +247,18 @@ object SpanishStrings : Strings {
     override val resetSurahBody = "Esto borra las respuestas de esta sura. El resto de tus estadísticas se conserva."
     override val reset = "Restablecer"
     override val practiseNextWeak = "Practicar la siguiente sura débil"
+    override val customLevels = "Niveles personalizados"
+    override val customLevelsHint = "Elige las suras o los juz' que quieres practicar."
+    override val newCustomLevel = "Nuevo nivel personalizado"
+    override val editCustomLevel = "Editar nivel personalizado"
+    override val customLevelName = "Nombre (opcional)"
+    override val juzTab = "Juz'"
+    override val save = "Guardar"
+    override val edit = "Editar"
+    override val delete = "Eliminar"
+    override val moreOptions = "Más opciones"
+    override val customLevelExists = "Ya existe un nivel personalizado con esta selección."
+    override fun customLevelOneSurah(styleTitle: String) = "Dentro de una sola sura: no se ofrece en $styleTitle."
+    override fun deleteCustomLevelQuestion(name: String) = "¿Eliminar «$name»?"
+    override val deleteCustomLevelBody = "También se eliminan sus mejores puntuaciones. Las rondas jugadas siguen en tu historial."
 }

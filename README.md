@@ -35,6 +35,8 @@ A Quran memorisation quiz for Android, written in **Kotlin + Jetpack Compose** w
 
 From the main menu, **Play** opens the **game modes**; pick a mode, then a question style and a level (Mutashabihat has no levels: it always plays the whole Quran). **How to play** explains the styles, modes, levels and settings in the app.
 
+Under the level table of Regular and Survival, the **custom levels** section lets you save your own levels: several surahs, or several juz' (a juz' is its exact ayahs, bundled in `domain/Juz.kt`), never mixed. They are shared by all three question styles (Guess the Surah needs a selection that spans at least two surahs), get a name from the selection or one you type, and keep their own best score per style and mode; changing the selection resets those scores. Custom levels are not counted in the built-in totals ("mastered", points), the Styles and Modes badges or Statistics → Overview.
+
 | Game mode | How it ends | Score |
 |---|---|---|
 | **عادي** (Regular) | After a fixed-length round | Correct answers out of the round |

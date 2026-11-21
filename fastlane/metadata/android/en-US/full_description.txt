@@ -12,6 +12,7 @@ GAME MODES
 • Makki or Madani: say where each of five surahs was revealed.
 
 Levels run from the short surahs of Juz' 'Amma to the whole Quran. Wrong options are chosen to resemble the right answer, so you have to know the text, not guess from length or style.
+You can also build custom levels from the surahs or juz' you choose.
 
 LISTEN WHILE YOU PLAY
 • 26 reciters, including Mishary Alafasy, Abdul Basit, Al-Husary, Al-Minshawi, Saad Al-Ghamdi and Maher Al-Muaiqly.

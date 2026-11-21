@@ -16,17 +16,24 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +48,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import suft.android.hafiz.data.Progress
+import suft.android.hafiz.domain.CustomLevel
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Level
@@ -53,6 +61,7 @@ import suft.android.hafiz.ui.components.hafizCardColors
 import suft.android.hafiz.ui.components.pressScale
 import suft.android.hafiz.ui.i18n.LocalStrings
 import suft.android.hafiz.ui.icons.HafizIcons
+import suft.android.hafiz.ui.stats.SectionHeader
 import suft.android.hafiz.ui.theme.LocalQuizColors
 
 @Composable
@@ -64,6 +73,10 @@ fun LevelsScreen(
     onBack: () -> Unit,
     onPlay: (Level) -> Unit,
     onHelp: () -> Unit,
+    onPlayCustom: (Level) -> Unit,
+    onNewCustom: () -> Unit,
+    onEditCustom: (CustomLevel) -> Unit,
+    onDeleteCustom: (CustomLevel) -> Unit,
 ) {
     val strings = LocalStrings.current
     val levels = remember(style) { Levels.forStyle(style, quran) }
@@ -72,6 +85,11 @@ fun LevelsScreen(
     val today = rememberToday()
     // The first level still to master; for endless modes there is nothing to work through.
     val nextIndex = if (mode.endless) -1 else levels.indexOfFirst { progress.best(it.id) < it.masteryScore }
+    // Custom levels are not part of the summary, the next level or the points: only the built-in table counts.
+    val customLevels = remember(progress.customLevels, style) {
+        progress.customLevels.filter { it.offers(style) }.map { Levels.custom(style, it, quran) }
+    }
+    var pendingDelete by remember { mutableStateOf<Level?>(null) }
     val listState = rememberLazyListState()
     var scrolled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -123,6 +141,8 @@ fun LevelsScreen(
                     }
                 }
                 itemsIndexed(levels, key = { _, level -> level.id }) { position, level ->
+                    val showsSurahs =
+                        !level.openings && !(level.firstSurah == 0 && level.lastSurah == Quran.SURAH_COUNT - 1)
                     LevelRow(
                         level = level,
                         best = if (mode.endless) progress.runBest(mode, level.id) else progress.best(level.id),
@@ -130,11 +150,60 @@ fun LevelsScreen(
                         lastDay = progress.levelLastDay[mode.key]?.get(level.id),
                         today = today,
                         isNext = position == nextIndex,
+                        subtitle = if (showsSurahs) strings.surahNumbers(level.firstSurah + 1, level.lastSurah + 1) else null,
                         onClick = { onPlay(level) },
                     )
                 }
+                item { SectionHeader(strings.customLevels) }
+                if (customLevels.isEmpty()) {
+                    item {
+                        Text(
+                            strings.customLevelsHint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                items(customLevels, key = { it.id }) { level ->
+                    val custom = checkNotNull(level.custom)
+                    LevelRow(
+                        level = level,
+                        best = if (mode.endless) progress.runBest(mode, level.id) else progress.best(level.id),
+                        endless = mode.endless,
+                        lastDay = progress.levelLastDay[mode.key]?.get(level.id),
+                        today = today,
+                        isNext = false,
+                        // A typed name replaces the generated one, which then says what the level covers.
+                        subtitle = if (custom.name != null) Levels.customName(custom, quran, strings.language) else null,
+                        onClick = { onPlayCustom(level) },
+                        onEdit = { onEditCustom(custom) },
+                        onDelete = { pendingDelete = level },
+                    )
+                }
+                item {
+                    OutlinedButton(onClick = onNewCustom, modifier = Modifier.fillMaxWidth().testTag("custom.new")) {
+                        Icon(HafizIcons.Increase, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.newCustomLevel)
+                    }
+                }
             }
         }
+    }
+
+    pendingDelete?.let { level ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(strings.deleteCustomLevelQuestion(level.name(strings.language))) },
+            text = { Text(strings.deleteCustomLevelBody) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    onDeleteCustom(checkNotNull(level.custom))
+                }) { Text(strings.delete) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(strings.cancel) } },
+        )
     }
 }
 
@@ -198,19 +267,24 @@ private fun LevelRow(
     lastDay: Long?,
     today: Long,
     isNext: Boolean,
+    subtitle: String?,
     onClick: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     val questions = level.questionsPerRound
     val mastered = !endless && best >= level.masteryScore
     val quizColors = LocalQuizColors.current
     val strings = LocalStrings.current
-    val showsSurahs = !level.openings && !(level.firstSurah == 0 && level.lastSurah == Quran.SURAH_COUNT - 1)
 
     val source = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
         interactionSource = source,
-        modifier = Modifier.fillMaxWidth().testTag("level.${level.index}").pressScale(source),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(if (level.custom != null) "custom.${level.custom.key}" else "level.${level.index}")
+            .pressScale(source),
         colors = hafizCardColors(),
     ) {
         Row(
@@ -229,6 +303,12 @@ private fun LevelRow(
             ) {
                 if (mastered) {
                     Icon(HafizIcons.CheckCircle, contentDescription = strings.mastered, tint = quizColors.correct)
+                } else if (level.custom != null) {
+                    Icon(
+                        HafizIcons.CustomLevel,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
                 } else {
                     Text(
                         strings.number(level.index + 1),
@@ -250,9 +330,9 @@ private fun LevelRow(
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(level.name(strings.language), style = MaterialTheme.typography.titleMedium)
-                if (showsSurahs) {
+                if (subtitle != null) {
                     Text(
-                        strings.surahNumbers(level.firstSurah + 1, level.lastSurah + 1),
+                        subtitle,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -290,6 +370,32 @@ private fun LevelRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (onEdit != null && onDelete != null) {
+                var menuOpen by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(HafizIcons.More, contentDescription = strings.moreOptions)
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(strings.edit) },
+                            leadingIcon = { Icon(HafizIcons.Edit, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onEdit()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(strings.delete) },
+                            leadingIcon = { Icon(HafizIcons.Delete, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
+                        )
+                    }
+                }
             }
             Icon(HafizIcons.Play, contentDescription = strings.start, tint = MaterialTheme.colorScheme.primary)
         }

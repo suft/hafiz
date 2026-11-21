@@ -263,4 +263,90 @@ class QuizLogicTest {
         assertFalse(GameMode.Mutashabihat.isOver(7, 2, 20))
         assertTrue(GameMode.Mutashabihat.isOver(7, 3, 20))
     }
+
+    @Test
+    fun juzTableSplitsTheQuranContiguously() {
+        val ranges = (1..Juz.COUNT).map { Juz.ayahRange(it, quran) }
+        assertEquals(0, ranges.first().first)
+        assertEquals(6235, ranges.last().last)
+        ranges.zipWithNext().forEach { (a, b) -> assertEquals(a.last + 1, b.first) }
+        val baqarah = quran.surahs[1].firstAyah
+        assertEquals(baqarah + 141..baqarah + 251, Juz.ayahRange(2, quran))
+        for (juz in 1..Juz.COUNT) {
+            val r = Juz.ayahRange(juz, quran)
+            assertEquals("juz' $juz", quran.surahOf(r.first).index..quran.surahOf(r.last).index, Juz.surahs(juz))
+        }
+    }
+
+    @Test
+    fun customLevelIdsResolveAndNamesAreGenerated() {
+        val juz = CustomLevel(CustomLevelKind.Juz, listOf(29, 30))
+        val surahs = CustomLevel(CustomLevelKind.Surahs, listOf(36, 67), name = "Mine")
+        for (style in GameStyle.entries) {
+            for (c in listOf(juz, surahs)) {
+                val level = Levels.custom(style, c, quran)
+                assertEquals(level, Levels.byId(level.id, quran, listOf(c)))
+            }
+        }
+        assertEquals("ayah:custom:j=29,30", Levels.custom(GameStyle.NextAyah, juz, quran).id)
+        // A level that is no longer saved keeps its generated name.
+        assertEquals("Juz'\u00A029–30", Levels.byId("ayah:custom:j=29,30", quran)!!.name(AppLanguage.English))
+        assertEquals("Mine", Levels.byId("ayah:custom:s=36,67", quran, listOf(surahs))!!.name(AppLanguage.English))
+        assertEquals(null, CustomLevel.fromKey("s=0"))
+        assertEquals(null, CustomLevel.fromKey("j=31"))
+        assertEquals(null, CustomLevel.fromKey("s=2,1"))
+        assertEquals(null, Levels.byId("nope:custom:s=1", quran))
+
+        assertEquals("Juz'\u00A029–30", Levels.customName(juz, quran, AppLanguage.English))
+        assertEquals("الأجزاء ٢٩–٣٠", Levels.customName(juz, quran, AppLanguage.Arabic))
+        assertEquals("سورة يس", Levels.customName(CustomLevel(CustomLevelKind.Surahs, listOf(36)), quran, AppLanguage.Arabic))
+        assertEquals("الجزء ٢", Levels.customName(CustomLevel(CustomLevelKind.Juz, listOf(2)), quran, AppLanguage.Arabic))
+        assertEquals(
+            "Juz'\u00A01, 3–4, 6, …",
+            Levels.customName(CustomLevel(CustomLevelKind.Juz, listOf(1, 3, 4, 6, 8)), quran, AppLanguage.English),
+        )
+    }
+
+    @Test
+    fun customLevelPromptsStayInsideTheSelection() {
+        val layout = TestData.mushafLayout(MushafEdition.V1)
+        val selections = listOf(
+            CustomLevel(CustomLevelKind.Juz, listOf(2)),
+            CustomLevel(CustomLevelKind.Surahs, listOf(1, 36, 114)),
+        )
+        for (c in selections) {
+            val ranges = c.ayahRanges(quran)
+            fun inside(ayah: Int) = ranges.any { ayah in it }
+            for (style in GameStyle.entries.filter { c.offers(it) }) {
+                val gen = QuestionGenerator(quran, Levels.custom(style, c, quran), AppLanguage.English, Random(3), layout = layout)
+                val prompts = gen.allPrompts()
+                assertTrue("${c.key} $style: no prompts", prompts.isNotEmpty())
+                for (p in prompts) {
+                    assertTrue("${c.key} $style: ${p.first}", inside(p.first) && inside(p.last))
+                    if (style == GameStyle.NextAyah) assertTrue("${c.key}: answer of ${p.last} lies outside", inside(p.last + 1))
+                }
+            }
+        }
+        // Juz' 2 ends at 2:252: it must not ask for 2:253, which belongs to juz' 3.
+        val juz2 = Levels.custom(GameStyle.NextAyah, selections[0], quran)
+        assertFalse(QuestionGenerator(quran, juz2, AppLanguage.English).allPrompts().any { it.last == ayah(2, 252) })
+
+        assertFalse(CustomLevel(CustomLevelKind.Juz, listOf(2)).offers(GameStyle.GuessSurah))
+        assertTrue(CustomLevel(CustomLevelKind.Juz, listOf(3)).offers(GameStyle.GuessSurah))
+        val merged = CustomLevel(CustomLevelKind.Juz, listOf(2, 3)).ayahRanges(quran)
+        assertEquals(listOf(Juz.ayahRange(2, quran).first..Juz.ayahRange(3, quran).last), merged)
+        assertEquals(2, CustomLevel(CustomLevelKind.Juz, listOf(2, 4)).ayahRanges(quran).size)
+    }
+
+    @Test
+    fun guessTheSurahOverACustomSelectionNamesAnAnswerInIt() {
+        val c = CustomLevel(CustomLevelKind.Surahs, listOf(1, 36, 114))
+        val gen = QuestionGenerator(quran, Levels.custom(GameStyle.GuessSurah, c, quran), AppLanguage.English, Random(5))
+        repeat(200) {
+            val q = gen.next()
+            assertTrue(q.surahIndex in setOf(0, 35, 113))
+            assertEquals(quran.surahs[q.surahIndex].displayName(AppLanguage.English), q.options[q.correctOption])
+            assertEquals(4, q.options.toSet().size)
+        }
+    }
 }

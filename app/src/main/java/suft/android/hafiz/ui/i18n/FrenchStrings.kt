@@ -70,6 +70,7 @@ object FrenchStrings : Strings {
     override val guideLevels =
         "Chaque type de question propose des niveaux couvrant différentes parties du Coran, des sourates courtes au Coran entier. " +
             "Le mode Classique garde votre meilleure manche à chaque niveau et le mode Survie votre meilleure partie. " +
+            "Vous pouvez aussi créer des niveaux personnalisés à partir des sourates ou des juz’ de votre choix (sous la liste des niveaux). " +
             "Mutashabihat n’a pas de niveaux\u00A0: ses questions portent sur tout le Coran."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle\u00A0: une manche Classique compte ${questionsCount(questions)}\u00A0; " +
@@ -257,4 +258,18 @@ object FrenchStrings : Strings {
     override val resetSurahBody = "Cela efface les réponses de cette sourate. Vos autres statistiques sont conservées."
     override val reset = "Réinitialiser"
     override val practiseNextWeak = "S’entraîner sur la prochaine sourate faible"
+    override val customLevels = "Niveaux personnalisés"
+    override val customLevelsHint = "Choisissez les sourates ou les juz’ à réviser."
+    override val newCustomLevel = "Nouveau niveau personnalisé"
+    override val editCustomLevel = "Modifier le niveau personnalisé"
+    override val customLevelName = "Nom (facultatif)"
+    override val juzTab = "Juz’"
+    override val save = "Enregistrer"
+    override val edit = "Modifier"
+    override val delete = "Supprimer"
+    override val moreOptions = "Plus d’options"
+    override val customLevelExists = "Un niveau personnalisé avec cette sélection existe déjà."
+    override fun customLevelOneSurah(styleTitle: String) = "Dans une seule sourate\u00A0: non proposé dans $styleTitle."
+    override fun deleteCustomLevelQuestion(name: String) = "Supprimer «\u00A0$name\u00A0»\u00A0?"
+    override val deleteCustomLevelBody = "Ses meilleurs scores sont aussi supprimés. Les parties déjà jouées restent dans l’historique."
 }

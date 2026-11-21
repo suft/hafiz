@@ -23,10 +23,10 @@ flowchart TD
     T1 --> N["Next prompt"]
     R -- no --> B{"Level is openings?"}
     B -- yes --> C["Prompt = first 2 ayahs of each surah in range"]
-    B -- no --> D["All ayahs in the level's surah range"]
+    B -- no --> D["All ayahs in the level's surah range; a custom level: the ayahs of its surahs, or of its juz' (exact ayah range, adjacent ones merged)"]
     D --> E{"Style"}
     E -- "Guess Surah" --> F["Drop ayah 1:1 (the bismillah)"]
-    E -- "Next Ayah" --> G["Drop last ayah of each surah"]
+    E -- "Next Ayah" --> G["Drop last ayah of each surah, and the last ayah of each custom span (the answer stays inside the selection)"]
     E -- "Where's the Ayah" --> O["Keep every ayah"]
     C --> P{"Where's the Ayah?"}
     O --> P
@@ -45,6 +45,8 @@ flowchart TD
 ```
 
 The review round ("Review weak surahs" in Statistics → Surahs) is a practice Next Ayah level (`Levels.review`, one id `ayah:review:practice`, 10 questions, no best score). The surahs are `Stats.reviewSurahs`: the 10 weakest by `weakestFirst`, the one practised longest ago first. Its wrong options are built as in section 4.
+
+A custom level (`CustomLevel`: several whole surahs or several whole juz', never mixed; `Levels.custom`, id `<style>:custom:s=36,67` or `:custom:j=29,30`) plays the prompts above over its own surahs (`Level.surahs`). Wherever the sections below say "inside the level" they mean those surahs. Guess Surah is offered only when the selection spans at least two surahs (`CustomLevel.offers`), since every answer would be the same otherwise. A custom level keeps a best score per style and mode under its own id, and an edit that changes the selection drops them; it is not counted in the built-in level totals.
 
 ## 2. Guess Surah: Regular and Survival
 
@@ -156,3 +158,4 @@ The edition is a setting (`Progress.mushafEdition`, default v1) read when a roun
 | Next Ayah fillers | nearby ayahs | nearby ayahs |
 | Where's the Ayah options | two fixed page sides | not offered |
 | Review round of weak surahs | Next Ayah prompts of the weak surahs, one question per surah in turn | not offered |
+| Custom level (several surahs or juz') | prompts of its surahs / exact juz' ayahs; Next Ayah never asks the last ayah of the selection | not offered |

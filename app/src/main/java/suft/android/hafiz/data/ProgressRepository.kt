@@ -31,6 +31,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import suft.android.hafiz.audio.Reciters
 import suft.android.hafiz.domain.AppLanguage
+import suft.android.hafiz.domain.CustomLevel
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Level
@@ -126,6 +127,8 @@ data class Progress(
     val autoAdvance: Boolean = true,
     val autoPlayNoticeShown: Boolean = false,
     val welcomeDismissed: Boolean = false,
+    /** The player's own levels, in creation order. */
+    val customLevels: List<CustomLevel> = emptyList(),
 ) {
     val overall: Score get() = Score(totalCorrect, totalWrong)
 
@@ -248,6 +251,7 @@ data class Progress(
         autoAdvance = autoAdvance,
         autoPlayNoticeShown = autoPlayNoticeShown,
         welcomeDismissed = welcomeDismissed,
+        customLevels = customLevels,
     )
 
     /** "Reset this surah": forgets its answers only; the overall totals and the other surahs stay. */
@@ -257,6 +261,29 @@ data class Progress(
         surahRecent = surahRecent - index,
         surahLastDay = surahLastDay - index,
     )
+
+    /** Adds [level], or puts it in place of the saved level keyed [replacing]; a changed selection drops the old scores. */
+    fun withCustomLevel(level: CustomLevel, replacing: String?): Progress {
+        val at = customLevels.indexOfFirst { it.key == replacing }
+        if (at < 0) return copy(customLevels = customLevels + level)
+        val replaced = copy(customLevels = customLevels.toMutableList().also { it[at] = level })
+        return if (replacing != level.key) replaced.withoutCustomScores(replacing!!) else replaced
+    }
+
+    /** Removes the custom level keyed [key] with its scores; its rounds stay in [recentRounds]. */
+    fun withoutCustomLevel(key: String): Progress =
+        copy(customLevels = customLevels.filter { it.key != key }).withoutCustomScores(key)
+
+    private fun withoutCustomScores(key: String): Progress {
+        val suffix = ":custom:$key"
+        fun belongs(id: String) = id.endsWith(suffix)
+        return copy(
+            bestScores = bestScores.filterKeys { !belongs(it) },
+            runBestScores = runBestScores.mapValues { (_, scores) -> scores.filterKeys { !belongs(it) } },
+            levelLastDay = levelLastDay.mapValues { (_, days) -> days.filterKeys { !belongs(it) } },
+            lastPlayed = lastPlayed?.takeIf { !belongs(it.levelId) },
+        )
+    }
 
     fun withQuranFontSize(size: Int): Progress =
         copy(quranFontSize = size.coerceIn(QURAN_FONT_MIN, QURAN_FONT_MAX))
@@ -479,6 +506,14 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun resetSurah(index: Int) {
         store.updateData { it.withoutSurah(index) }
+    }
+
+    suspend fun saveCustomLevel(level: CustomLevel, replacing: String?) {
+        store.updateData { it.withCustomLevel(level, replacing) }
+    }
+
+    suspend fun deleteCustomLevel(key: String) {
+        store.updateData { it.withoutCustomLevel(key) }
     }
 
     suspend fun setLanguage(language: AppLanguage) {

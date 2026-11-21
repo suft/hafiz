@@ -70,11 +70,11 @@ internal fun ActivityTab(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val strings = LocalStrings.current
-    val rounds = remember(progress.recentRounds) {
+    val rounds = remember(progress.recentRounds, progress.customLevels) {
         progress.recentRounds.mapNotNull { r ->
             if (r.mode == RevelationQuiz.MODE_KEY) return@mapNotNull RevelationRound(r)
             val mode = GameMode.entries.firstOrNull { it.key == r.mode } ?: return@mapNotNull null
-            Levels.byId(r.levelId, quran)?.let { LevelRound(r, it, mode) }
+            Levels.byId(r.levelId, quran, progress.customLevels)?.let { LevelRound(r, it, mode) }
         }
     }
     // The percentage chart is meaningless for endless games, and practice rounds have their own length.

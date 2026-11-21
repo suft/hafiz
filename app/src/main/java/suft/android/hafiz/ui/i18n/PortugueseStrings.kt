@@ -69,6 +69,7 @@ object PortugueseStrings : Strings {
     override val guideLevels =
         "Cada estilo de pergunta tem níveis que cobrem partes diferentes do Alcorão, das suratas curtas até o Alcorão inteiro. " +
             "O modo Normal guarda sua melhor rodada em cada nível e o modo Sobrevivência sua melhor partida em cada nível. " +
+            "Você também pode criar níveis personalizados com as suratas ou os juz' que escolher (abaixo da lista de níveis). " +
             "O Mutashabihat não tem níveis: as perguntas vêm de todo o Alcorão."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle: uma rodada Normal tem ${questionsCount(questions)}; uma pontuação de ${number(mastery)} ou mais domina o nível."
@@ -252,4 +253,18 @@ object PortugueseStrings : Strings {
     override val resetSurahBody = "Isso apaga as respostas desta surata. Suas outras estatísticas são mantidas."
     override val reset = "Redefinir"
     override val practiseNextWeak = "Praticar a próxima surata fraca"
+    override val customLevels = "Níveis personalizados"
+    override val customLevelsHint = "Escolha as suratas ou os juz' que quer praticar."
+    override val newCustomLevel = "Novo nível personalizado"
+    override val editCustomLevel = "Editar nível personalizado"
+    override val customLevelName = "Nome (opcional)"
+    override val juzTab = "Juz'"
+    override val save = "Salvar"
+    override val edit = "Editar"
+    override val delete = "Excluir"
+    override val moreOptions = "Mais opções"
+    override val customLevelExists = "Já existe um nível personalizado com esta seleção."
+    override fun customLevelOneSurah(styleTitle: String) = "Dentro de uma só surata: não é oferecido em $styleTitle."
+    override fun deleteCustomLevelQuestion(name: String) = "Excluir “$name”?"
+    override val deleteCustomLevelBody = "Os melhores resultados dele também são excluídos. As rodadas jogadas continuam no histórico."
 }

@@ -198,6 +198,20 @@ interface Strings {
     val resetSurahBody: String
     val reset: String
     val practiseNextWeak: String
+    val customLevels: String
+    val customLevelsHint: String
+    val newCustomLevel: String
+    val editCustomLevel: String
+    val customLevelName: String
+    val juzTab: String
+    val save: String
+    val edit: String
+    val delete: String
+    val moreOptions: String
+    val customLevelExists: String
+    fun customLevelOneSurah(styleTitle: String): String
+    fun deleteCustomLevelQuestion(name: String): String
+    val deleteCustomLevelBody: String
 }
 
 fun stringsFor(language: AppLanguage): Strings = when (language) {

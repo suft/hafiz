@@ -66,6 +66,8 @@ data class Level(
     val questionsPerRound: Int = style.questionsPerRound,
     /** Weak-surah review round: the surahs dealt in turn (0-based); [firstSurah]..[lastSurah] only bound them. */
     val reviewSurahs: List<Int> = emptyList(),
+    /** Player-made level: [firstSurah]..[lastSurah] only bound the selection, as for review rounds. */
+    val custom: CustomLevel? = null,
 ) {
     /** Score needed for this level to count as mastered. */
     val masteryScore: Int get() = style.masteryFor(questionsPerRound)
@@ -74,7 +76,9 @@ data class Level(
 
     /** Stable key used to persist the best score (independent of list order). */
     val id: String
-        get() = if (reviewSurahs.isNotEmpty()) {
+        get() = if (custom != null) {
+            "${style.key}:custom:${custom.key}"
+        } else if (reviewSurahs.isNotEmpty()) {
             Levels.REVIEW_LEVEL_ID
         } else {
             "${style.key}:${firstSurah + 1}-${lastSurah + 1}" +
@@ -83,6 +87,9 @@ data class Level(
         }
 
     val surahRange: IntRange get() = firstSurah..lastSurah
+
+    /** The 0-based surahs this level plays. */
+    val surahs: List<Int> get() = custom?.surahs ?: surahRange.toList()
 }
 
 /** Level tables, taken from the original app (surah numbers are 1-based here). */
@@ -111,6 +118,8 @@ object Levels {
         val range: (String, String) -> String,
         val review: (String) -> String,
         val reviewWeak: String,
+        val listSeparator: String,
+        val juz: (String, Boolean) -> String,
     )
 
     private fun wordsFor(language: AppLanguage): LevelWords = when (language) {
@@ -133,6 +142,8 @@ object Levels {
             range = { a, b -> "$a حتى $b" },
             review = { n -> "مراجعة سورة $n" },
             reviewWeak = "مراجعة السور الأضعف",
+            listSeparator = "، ",
+            juz = { t, plural -> if (plural) "الأجزاء $t" else "الجزء $t" },
         )
         AppLanguage.English -> LevelWords(
             openings = "Surah Openings",
@@ -153,6 +164,8 @@ object Levels {
             range = { a, b -> "$a to $b" },
             review = { n -> "Review: Surah $n" },
             reviewWeak = "Review: weak surahs",
+            listSeparator = ", ",
+            juz = { t, _ -> "$JUZ\u00A0$t" },
         )
         AppLanguage.German -> LevelWords(
             openings = "Anfänge der Suren",
@@ -166,6 +179,8 @@ object Levels {
             range = { a, b -> "$a bis $b" },
             review = { n -> "Wiederholung: Sure $n" },
             reviewWeak = "Wiederholung: schwächste Suren",
+            listSeparator = ", ",
+            juz = { t, _ -> "$JUZ\u00A0$t" },
         )
         AppLanguage.Spanish -> LevelWords(
             openings = "Inicios de las suras",
@@ -179,6 +194,8 @@ object Levels {
             range = { a, b -> "$a hasta $b" },
             review = { n -> "Repaso: sura $n" },
             reviewWeak = "Repaso: suras más débiles",
+            listSeparator = ", ",
+            juz = { t, _ -> "$JUZ\u00A0$t" },
         )
         AppLanguage.French -> LevelWords(
             openings = "Débuts des sourates",
@@ -192,6 +209,8 @@ object Levels {
             range = { a, b -> "$a à $b" },
             review = { n -> "Révision\u00A0: sourate $n" },
             reviewWeak = "Révision\u00A0: sourates les plus faibles",
+            listSeparator = ", ",
+            juz = { t, _ -> "$JUZ\u00A0$t" },
         )
         AppLanguage.Italian -> LevelWords(
             openings = "Inizi delle sure",
@@ -205,6 +224,8 @@ object Levels {
             range = { a, b -> "$a fino a $b" },
             review = { n -> "Ripasso: sura $n" },
             reviewWeak = "Ripasso: sure più deboli",
+            listSeparator = ", ",
+            juz = { t, _ -> "$JUZ\u00A0$t" },
         )
         AppLanguage.Portuguese -> LevelWords(
             openings = "Inícios das suratas",
@@ -218,11 +239,14 @@ object Levels {
             range = { a, b -> "$a até $b" },
             review = { n -> "Revisão: surata $n" },
             reviewWeak = "Revisão: suratas mais fracas",
+            listSeparator = ", ",
+            juz = { t, _ -> "$JUZ\u00A0$t" },
         )
     }
 
     // The Latin-script languages other than English share the English spelling of the juz' names.
     private const val JUZ_AMMA = "Juz'\u00A0'Amma"
+    private const val JUZ = "Juz'"
     private const val JUZ_TABARAK = "Juz'\u00A0Tabarak"
 
     private fun latinPart(part: Part, lastQuarter: String, secondHalf: String): String = when (part) {
@@ -321,9 +345,53 @@ object Levels {
         )
     }
 
-    /** Resolves a stored [Level.id]; null for ids that no longer exist. */
-    fun byId(id: String, quran: Quran): Level? {
+    /** Player-made level of [style]; its name is the player's, else generated from the selection. */
+    fun custom(style: GameStyle, custom: CustomLevel, quran: Quran): Level = Level(
+        style = style,
+        index = -1, // not part of a level table
+        names = AppLanguage.entries.associateWith { custom.name ?: customName(custom, quran, it) },
+        firstSurah = custom.surahs.first(),
+        lastSurah = custom.surahs.last(),
+        custom = custom,
+    )
+
+    /** Name generated from the selection of [custom] (its own [CustomLevel.name] is ignored). */
+    fun customName(custom: CustomLevel, quran: Quran, language: AppLanguage): String {
+        val w = wordsFor(language)
+        val numbers = custom.numbers
+        val isSurahs = custom.kind == CustomLevelKind.Surahs
+        if (numbers.size == (if (isSurahs) Quran.SURAH_COUNT else Juz.COUNT)) return w.wholeQuran
+        if (isSurahs && numbers.size == 1) return w.surah(quran.surahs[numbers[0] - 1].displayName(language))
+        val runs = ArrayList<IntRange>()
+        for (n in numbers) {
+            val last = runs.lastOrNull()
+            if (last != null && n == last.last + 1) runs[runs.lastIndex] = last.first..n else runs += n..n
+        }
+        fun label(n: Int) = if (isSurahs) quran.surahs[n - 1].displayName(language) else language.number(n)
+        fun run(r: IntRange): String = when {
+            r.first == r.last -> label(r.first)
+            isSurahs -> w.range(label(r.first), label(r.last))
+            else -> "${label(r.first)}–${label(r.last)}"
+        }
+        val shown = runs.take(CUSTOM_NAME_RUNS).joinToString(w.listSeparator) { run(it) }
+        val text = if (runs.size > CUSTOM_NAME_RUNS) shown + w.listSeparator + "…" else shown
+        return if (isSurahs) text else w.juz(text, numbers.size > 1)
+    }
+
+    /** Runs of consecutive numbers a generated custom name lists before it ends in "…". */
+    private const val CUSTOM_NAME_RUNS = 3
+
+    /**
+     * Resolves a stored [Level.id]; null for ids that no longer exist. A custom level takes its name from the
+     * [saved] one with the same selection, else keeps the generated name (rounds of deleted levels stay readable).
+     */
+    fun byId(id: String, quran: Quran, saved: List<CustomLevel> = emptyList()): Level? {
         if (id == REVIEW_LEVEL_ID) return review(emptyList(), quran)
+        if (":custom:" in id) {
+            val style = GameStyle.entries.firstOrNull { it.key == id.substringBefore(':') } ?: return null
+            val parsed = CustomLevel.fromKey(id.substringAfter(":custom:")) ?: return null
+            return custom(style, saved.firstOrNull { it.key == parsed.key } ?: parsed, quran)
+        }
         if (id.endsWith(":practice")) {
             val surah = id.substringAfter(':').substringBefore('-').toIntOrNull()?.minus(1)
             return surah?.takeIf { it in 0 until Quran.SURAH_COUNT }?.let { surahPractice(it, quran) }

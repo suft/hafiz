@@ -42,6 +42,10 @@ object HafizIcons {
     val PageRight: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_arrow_fat_right)
     val Decrease: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_minus)
     val Increase: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_plus)
+    val More: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_dots_three_vertical)
+    val Edit: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_pencil_simple)
+    val Delete: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_trash)
+    val CustomLevel: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_sliders_horizontal)
     val Kaaba: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.hi_kaaba_01)
     val ProphetsMosque: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.hi_the_prophets_mosque)
 }

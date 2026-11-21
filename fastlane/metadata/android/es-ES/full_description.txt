@@ -12,6 +12,7 @@ MODOS DE JUEGO
 • Mequí o Mediní: indica dónde fue revelada cada una de cinco suras.
 
 Los niveles van desde las suras cortas del Juz' 'Amma hasta el Corán completo. Las opciones incorrectas se eligen para parecerse a la correcta, así que tienes que conocer el texto y no adivinar por la longitud o el estilo.
+También puedes crear niveles personalizados con las suras o los juz' que elijas.
 
 ESCUCHA MIENTRAS JUEGAS
 • 26 recitadores, entre ellos Mishary Alafasy, Abdul Basit, Al-Husary, Al-Minshawi, Saad Al-Ghamdi y Maher Al-Muaiqly.

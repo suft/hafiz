@@ -36,6 +36,8 @@ data class Question(
  * * Wrong answers can never be a second correct answer (e.g. «الم» opens six surahs, and in
  *   سورة الرحمن «فبأي آلاء ربكما تكذبان» is followed by many different ayahs).
  * * Levels with very few surahs/ayahs fall back to a wider pool instead of looping forever.
+ * * A level is its surahs; a custom juz' level is its exact ayahs, and a next-ayah prompt never sits on the last ayah
+ *   of the selection, so its answer is always inside it.
  * * The same prompt is not dealt again within [RECENT_MEMORY] questions (within a round for practice rounds);
  *   prompts come from a shuffled deck, so every prompt is dealt once before any repeats.
  * * Wrong surahs are drawn from the whole level, weighted by length, the prompt's words, typical ayah length and place
@@ -57,6 +59,9 @@ class QuestionGenerator(
     /** Where each ayah starts in the mushaf; required for [GameStyle.AyahPosition] levels. */
     private val layout: MushafLayout? = null,
 ) {
+
+    /** The surahs of the level, for membership tests. */
+    private val levelSurahs: Set<Int> by lazy { level.surahs.toHashSet() }
 
     /** How many wrong options may be traps. */
     private val trapSlots = if (trapMode) WRONG_OPTIONS else LIGHT_TRAPS
@@ -125,17 +130,17 @@ class QuestionGenerator(
         val prompts = if (level.openings) {
             level.surahRange.map { quran.surahs[it].firstAyah.let { f -> f..f + 1 } }
         } else {
-            val first = quran.surahs[level.firstSurah].firstAyah
-            val last = quran.surahs[level.lastSurah].lastAyah
-            (first..last)
-                .filter {
+            val spans = level.custom?.ayahRanges(quran)
+                ?: listOf(quran.surahs[level.firstSurah].firstAyah..quran.surahs[level.lastSurah].lastAyah)
+            spans.flatMap { span ->
+                span.filter {
                     when (level.style) {
                         GameStyle.GuessSurah -> it != 0
-                        GameStyle.NextAyah -> !quran.isLastOfSurah(it)
+                        GameStyle.NextAyah -> !quran.isLastOfSurah(it) && it != span.last
                         GameStyle.AyahPosition -> true
                     }
                 }
-                .map { it..it }
+            }.map { it..it }
         }
         return if (level.style == GameStyle.AyahPosition) prompts.filter(::hasOneSide) else prompts
     }
@@ -197,11 +202,11 @@ class QuestionGenerator(
     private fun guessSurahQuestion(shown: IntRange): Question {
         val surah = quran.surahOf(shown.first)
         val alsoCorrect = quran.surahsContaining(shown)
-        val traps = trapSurahs(shown, alsoCorrect).filter { trapMode || it in level.surahRange }.take(trapSlots)
+        val traps = trapSurahs(shown, alsoCorrect).filter { trapMode || it in levelSurahs }.take(trapSlots)
         val need = WRONG_OPTIONS - traps.size
 
-        fun allowed(range: IntRange) = range.filter { it != surah.index && it !in alsoCorrect && it !in traps }
-        val candidates = allowed(level.surahRange).takeIf { it.size >= need } ?: allowed(0 until Quran.SURAH_COUNT)
+        fun allowed(surahs: Iterable<Int>) = surahs.filter { it != surah.index && it !in alsoCorrect && it !in traps }
+        val candidates = allowed(levelSurahs).takeIf { it.size >= need } ?: allowed(0 until Quran.SURAH_COUNT)
         val wrong = (traps + pickWrongSurahs(shown, surah.index, candidates, need)).map { quran.surahs[it].displayName(language) }
 
         val (options, correct) = shuffleWithCorrect(surah.displayName(language), wrong)
@@ -281,7 +286,7 @@ class QuestionGenerator(
         val acceptable = wrongNextAyahFilter(shown)
         // Outside Mutashabihat mode a look-alike must come from the level, or it would stand out as the odd one.
         val trapFilter: (Int) -> Boolean =
-            if (trapMode) acceptable else { g -> acceptable(g) && quran.surahOf(g).index in level.surahRange }
+            if (trapMode) acceptable else { g -> acceptable(g) && quran.surahOf(g).index in levelSurahs }
         val traps = trapAyahs(shown, trapFilter).take(trapSlots)
         val trapKeys = traps.mapTo(HashSet(), quran::key)
 
