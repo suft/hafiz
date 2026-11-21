@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Captures the screenshots (15 Arabic, 15 English, 1080x1920) on a headless emulator.
+"""Captures the screenshots (8 Arabic and 8 English for Play, 7 extras in each of the 7 languages, 1080x1920) on a headless emulator.
 
 Boots a dedicated AVD (created on first run), installs dist/Hafiz-debug.apk, seeds the statistics, drives the
 real app through adb + uiautomator and captures with screencap. Eight per language go to
@@ -9,7 +9,8 @@ fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..8}.png (what Pl
   5 a Next Ayah question, 6 a Mutashabihat question, 7 the game modes (scrolled to the quick games),
   8 a Surah order round with two surahs placed.
 
-Seven more go to fastlane/screenshots-extra/{ar,en-US}/{1..7}.png (not uploaded):
+Seven more per language go to fastlane/screenshots-extra/{ar,en-US,de-DE,es-ES,fr-FR,it-IT,pt-BR}/{1..7}.png (not
+uploaded):
 
   1 the load screen, 2 the Credits overlay, 3 the Settings page scrolled to the Quran text size,
   4 How to play, 5 the levels of Guess the Surah, 6 a Makki or Madani question, 7 the Survival game-over result.
@@ -50,13 +51,18 @@ OUT = {
     "ar": "fastlane/metadata/android/ar/images/phoneScreenshots",
     "en": "fastlane/metadata/android/en-US/images/phoneScreenshots",
 }
-# Not uploaded to Play (it takes at most 8 phone screenshots): extra pictures kept outside the directory `gplay`
-# validates.
+# Not uploaded to Play (it takes at most 8 phone screenshots): extra pictures, in every app language, kept outside the
+# directory `gplay` validates.
 EXTRA = {
     "ar": "fastlane/screenshots-extra/ar",
     "en": "fastlane/screenshots-extra/en-US",
+    "de": "fastlane/screenshots-extra/de-DE",
+    "es": "fastlane/screenshots-extra/es-ES",
+    "fr": "fastlane/screenshots-extra/fr-FR",
+    "it": "fastlane/screenshots-extra/it-IT",
+    "pt": "fastlane/screenshots-extra/pt-BR",
 }
-# Must follow ArabicStrings / EnglishStrings in app/src/main/java/suft/android/hafiz/ui/i18n/ArabicStrings.kt / EnglishStrings.kt.
+# Must follow the *Strings.kt files in app/src/main/java/suft/android/hafiz/ui/i18n/.
 LABELS = {
     "ar": {"play": "العب", "regular": "عادي", "guess": "آية وسورة", "position": "أين الآية؟",
            "stats": "إحصائيات", "surahs": "السور", "credits": "شكر وتقدير", "sources": "المصادر",
@@ -72,8 +78,44 @@ LABELS = {
            "revelation": "Makki or Madani", "revelation_question": "Where was this surah revealed?",
            "order": "Surah order", "order_question": "Tap the surahs in mushaf order",
            "game_over": "Result", "guide": "How to play", "guide_heading": "Question styles"},
+    "de": {"play": "Spielen", "regular": "Normal", "guess": "Errate die Sure", "position": "Wo steht der Vers?",
+           "stats": "Statistik", "surahs": "Suren", "credits": "Danksagung", "sources": "Quellen",
+           "settings": "Einstellungen", "larger": "Schrift vergrößern", "next": "Nächster Vers",
+           "survival": "Überleben", "mutashabihat": "Mutashabihat",
+           "revelation": "Mekkanisch oder Medinensisch", "revelation_question": "Wo wurde diese Sure offenbart?",
+           "order": "Reihenfolge der Suren", "order_question": "Tippe die Suren in der Reihenfolge des Mushaf an",
+           "game_over": "Ergebnis", "guide": "Anleitung", "guide_heading": "Fragenarten"},
+    "es": {"play": "Jugar", "regular": "Normal", "guess": "Adivina la sura", "position": "¿Dónde está la aleya?",
+           "stats": "Estadísticas", "surahs": "Suras", "credits": "Créditos", "sources": "Fuentes",
+           "settings": "Ajustes", "larger": "Ampliar el texto", "next": "Siguiente aleya",
+           "survival": "Supervivencia", "mutashabihat": "Mutashabihat",
+           "revelation": "Mequí o Mediní", "revelation_question": "¿Dónde fue revelada esta sura?",
+           "order": "Orden de las suras", "order_question": "Toca las suras en el orden del mushaf",
+           "game_over": "Resultado", "guide": "Cómo jugar", "guide_heading": "Tipos de pregunta"},
+    "fr": {"play": "Jouer", "regular": "Classique", "guess": "Devinez la sourate", "position": "Où est le verset\u202F?",
+           "stats": "Statistiques", "surahs": "Sourates", "credits": "Crédits", "sources": "Sources",
+           "settings": "Paramètres", "larger": "Agrandir le texte", "next": "Verset suivant",
+           "survival": "Survie", "mutashabihat": "Mutashabihat",
+           "revelation": "Mecquoise ou médinoise", "revelation_question": "Où cette sourate a-t-elle été révélée\u202F?",
+           "order": "Ordre des sourates", "order_question": "Touchez les sourates dans l’ordre du mushaf",
+           "game_over": "Résultat", "guide": "Comment jouer", "guide_heading": "Types de questions"},
+    "it": {"play": "Gioca", "regular": "Normale", "guess": "Indovina la sura", "position": "Dov’è il versetto?",
+           "stats": "Statistiche", "surahs": "Sure", "credits": "Crediti", "sources": "Fonti",
+           "settings": "Impostazioni", "larger": "Ingrandisci il testo", "next": "Versetto successivo",
+           "survival": "Sopravvivenza", "mutashabihat": "Mutashabihat",
+           "revelation": "Meccana o Medinese", "revelation_question": "Dove è stata rivelata questa sura?",
+           "order": "Ordine delle sure", "order_question": "Tocca le sure nell’ordine del mushaf",
+           "game_over": "Risultato", "guide": "Come si gioca", "guide_heading": "Tipi di domanda"},
+    "pt": {"play": "Jogar", "regular": "Normal", "guess": "Adivinhe a surata", "position": "Onde está o versículo?",
+           "stats": "Estatísticas", "surahs": "Suratas", "credits": "Créditos", "sources": "Fontes",
+           "settings": "Configurações", "larger": "Aumentar o texto", "next": "Próximo versículo",
+           "survival": "Sobrevivência", "mutashabihat": "Mutashabihat",
+           "revelation": "Mecana ou Medinense", "revelation_question": "Onde esta surata foi revelada?",
+           "order": "Ordem das suratas", "order_question": "Toque nas suratas na ordem do mushaf",
+           "game_over": "Resultado", "guide": "Como jogar", "guide_heading": "Estilos de pergunta"},
 }
-LANGUAGE = {"ar": "Arabic", "en": "English"}
+LANGUAGE = {"ar": "Arabic", "en": "English", "de": "German", "es": "Spanish", "fr": "French", "it": "Italian",
+            "pt": "Portuguese"}
 BUILD = ROOT / "build"
 BOOT_TIMEOUT_S = 600
 WAIT_TIMEOUT_S = 30
@@ -418,10 +460,9 @@ def open_quick_games(label):
     wait_for(label["order"])
 
 
-def capture(lang):
-    label = LABELS[lang]
-    seed(lang)
-    shot_loading(lang, 1, extra=True)
+def capture_store(lang, label):
+    """The eight screenshots Play uploads."""
+    launch()
     wait_for(label["play"])
     shot(lang, 1)
 
@@ -451,24 +492,6 @@ def capture(lang):
 
     launch()
     wait_for(label["play"])
-    tap(label["credits"])
-    wait_for(label["sources"])
-    shot(lang, 2, extra=True)
-
-    launch()
-    wait_for(label["play"])
-    tap(label["settings"])
-    time.sleep(1)
-    # The page scrolls and its lower part is not in the UI tree until scrolled to: swipe to the end, which brings
-    # the text size stepper and its preview into view.
-    for _ in range(2):
-        sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
-        time.sleep(0.7)
-    wait_for(label["larger"])
-    shot(lang, 3, extra=True)
-
-    launch()
-    wait_for(label["play"])
     tap(label["play"])
     tap(label["regular"])
     tap(label["next"])
@@ -487,26 +510,34 @@ def capture(lang):
     # The game modes, scrolled down so that both quick games are on screen.
     open_quick_games(label)
     shot(lang, 7)
-    tap(label["revelation"])
-    wait_for(label["revelation_question"])
-    shot(lang, 6, extra=True)
 
     # Surah order, with the first two slots filled.
-    open_quick_games(label)
     tap(label["order"])
     wait_for(label["order_question"])
     tap_prefix("order.pick.")
     tap_prefix("order.pick.")
     shot(lang, 8)
 
+
+def capture_extras(lang, label):
+    """The extra screenshots, taken in every language."""
     launch()
     wait_for(label["play"])
-    tap(label["play"])
-    tap(label["survival"])
-    tap(label["guess"])
-    tap(rid="level.0")
-    play_until_game_over(label)
-    shot(lang, 7, extra=True)
+    tap(label["credits"])
+    wait_for(label["sources"])
+    shot(lang, 2, extra=True)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["settings"])
+    time.sleep(1)
+    # The page scrolls and its lower part is not in the UI tree until scrolled to: swipe to the end, which brings
+    # the text size stepper and its preview into view.
+    for _ in range(2):
+        sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
+        time.sleep(0.7)
+    wait_for(label["larger"])
+    shot(lang, 3, extra=True)
 
     launch()
     wait_for(label["play"])
@@ -522,6 +553,29 @@ def capture(lang):
     wait_for(rid="level.0")
     shot(lang, 5, extra=True)
 
+    open_quick_games(label)
+    tap(label["revelation"])
+    wait_for(label["revelation_question"])
+    shot(lang, 6, extra=True)
+
+    launch()
+    wait_for(label["play"])
+    tap(label["play"])
+    tap(label["survival"])
+    tap(label["guess"])
+    tap(rid="level.0")
+    play_until_game_over(label)
+    shot(lang, 7, extra=True)
+
+
+def capture(lang):
+    label = LABELS[lang]
+    seed(lang)
+    shot_loading(lang, 1, extra=True)
+    if lang in OUT:
+        capture_store(lang, label)
+    capture_extras(lang, label)
+
 
 def main():
     preflight()
@@ -536,7 +590,7 @@ def main():
     try:
         wait_for_boot(proc)
         setup_device()
-        for lang in ("ar", "en"):
+        for lang in LANGUAGE:
             capture(lang)
     finally:
         if proc is not None:
