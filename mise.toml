@@ -210,7 +210,7 @@ echo "✓ $out/{icon,featureGraphic}.png, $ar/{icon,featureGraphic}.png"
 '''
 
 [tasks.screenshots]
-description = "Capture the screenshots (13 Arabic, 13 English, 1080x1920) on a headless emulator: 8 per locale into fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/ (uploaded to Play) and 5 extras into fastlane/screenshots-extra/{ar,en-US}/ (not uploaded). Needs python3 and KVM; the first run downloads the emulator and a system image"
+description = "Capture the screenshots (15 Arabic, 15 English, 1080x1920) on a headless emulator: 8 per locale into fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/ (uploaded to Play) and 7 extras into fastlane/screenshots-extra/{ar,en-US}/ (not uploaded). Needs python3 and KVM; the first run downloads the emulator and a system image"
 depends = ["build"]
 run = "python3 tools/screenshots.py"
 

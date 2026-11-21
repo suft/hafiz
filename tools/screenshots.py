@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Captures the screenshots (13 Arabic, 13 English, 1080x1920) on a headless emulator.
+"""Captures the screenshots (15 Arabic, 15 English, 1080x1920) on a headless emulator.
 
 Boots a dedicated AVD (created on first run), installs dist/Hafiz-debug.apk, seeds the statistics, drives the
 real app through adb + uiautomator and captures with screencap. Eight per language go to
 fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..8}.png (what Play uploads, at most 8):
 
   1 main menu, 2 a Guess the Surah question, 3 a Where's the Ayah? question, 4 Statistics -> Surahs tab,
-  5 a Next Ayah question, 6 the game modes, 7 a Makki or Madani question, 8 the Survival game-over result.
+  5 a Next Ayah question, 6 a Mutashabihat question, 7 the game modes (scrolled to the quick games),
+  8 a Surah order round with two surahs placed.
 
-Five more go to fastlane/screenshots-extra/{ar,en-US}/{1..5}.png (not uploaded):
+Seven more go to fastlane/screenshots-extra/{ar,en-US}/{1..7}.png (not uploaded):
 
   1 the load screen, 2 the Credits overlay, 3 the Settings page scrolled to the Quran text size,
-  4 How to play, 5 the levels of Guess the Surah.
+  4 How to play, 5 the levels of Guess the Surah, 6 a Makki or Madani question, 7 the Survival game-over result.
 
 Needs KVM, adb/sdkmanager/avdmanager on PATH and ANDROID_HOME set (mise does both). The first run downloads the
 emulator and a system image (about 2 GB) into the SDK. Python 3 standard library only.
@@ -60,12 +61,16 @@ LABELS = {
     "ar": {"play": "العب", "regular": "عادي", "guess": "آية وسورة", "position": "أين الآية؟",
            "stats": "إحصائيات", "surahs": "السور", "credits": "شكر وتقدير", "sources": "المصادر",
            "settings": "الإعدادات", "larger": "تكبير الخط", "next": "الآية التالية", "survival": "البقاء",
+           "mutashabihat": "المتشابهات",
            "revelation": "مكية أم مدنية", "revelation_question": "أين نزلت هذه السورة؟",
+           "order": "ترتيب السور", "order_question": "اضغط على السور بترتيب المصحف",
            "game_over": "النتيجة", "guide": "طريقة اللعب", "guide_heading": "أنواع الأسئلة"},
     "en": {"play": "Play", "regular": "Regular", "guess": "Guess the Surah", "position": "Where's the Ayah?",
            "stats": "Statistics", "surahs": "Surahs", "credits": "Credits", "sources": "Sources",
            "settings": "Settings", "larger": "Larger text", "next": "Next Ayah", "survival": "Survival",
+           "mutashabihat": "Mutashabihat",
            "revelation": "Makki or Madani", "revelation_question": "Where was this surah revealed?",
+           "order": "Surah order", "order_question": "Tap the surahs in mushaf order",
            "game_over": "Result", "guide": "How to play", "guide_heading": "Question styles"},
 }
 LANGUAGE = {"ar": "Arabic", "en": "English"}
@@ -328,6 +333,23 @@ def tap(text=None, rid=None):
     time.sleep(0.7)
 
 
+def tap_prefix(prefix):
+    """Taps the first node whose resource id starts with [prefix]."""
+    deadline = time.time() + WAIT_TIMEOUT_S
+    while time.time() < deadline:
+        _, root = dump()
+        if root is not None:
+            for node in root.iter("node"):
+                m = BOUNDS.fullmatch(node.get("bounds", ""))
+                if node.get("resource-id", "").startswith(prefix) and m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                    time.sleep(0.7)
+                    return
+        time.sleep(0.5)
+    fail(f"timed out waiting for a node with resource id {prefix!r}")
+
+
 def back():
     sh("input keyevent KEYCODE_BACK")
     time.sleep(0.7)
@@ -383,6 +405,17 @@ def play_until_game_over(label):
                 sh(f"input tap {option[0]} {option[1]}")
         time.sleep(1.5)  # the next question follows the feedback pause
     fail("the Survival game did not end")
+
+
+def open_quick_games(label):
+    """Opens the game modes and scrolls to the bottom, where the quick games are."""
+    launch()
+    wait_for(label["play"])
+    tap(label["play"])
+    wait_for(label["survival"])
+    sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
+    time.sleep(0.7)
+    wait_for(label["order"])
 
 
 def capture(lang):
@@ -446,11 +479,25 @@ def capture(lang):
     launch()
     wait_for(label["play"])
     tap(label["play"])
-    wait_for(label["survival"])
+    tap(label["mutashabihat"])
+    tap(label["guess"])
+    wait_for(rid="quiz.option.1")
     shot(lang, 6)
+
+    # The game modes, scrolled down so that both quick games are on screen.
+    open_quick_games(label)
+    shot(lang, 7)
     tap(label["revelation"])
     wait_for(label["revelation_question"])
-    shot(lang, 7)
+    shot(lang, 6, extra=True)
+
+    # Surah order, with the first two slots filled.
+    open_quick_games(label)
+    tap(label["order"])
+    wait_for(label["order_question"])
+    tap_prefix("order.pick.")
+    tap_prefix("order.pick.")
+    shot(lang, 8)
 
     launch()
     wait_for(label["play"])
@@ -459,7 +506,7 @@ def capture(lang):
     tap(label["guess"])
     tap(rid="level.0")
     play_until_game_over(label)
-    shot(lang, 8)
+    shot(lang, 7, extra=True)
 
     launch()
     wait_for(label["play"])
