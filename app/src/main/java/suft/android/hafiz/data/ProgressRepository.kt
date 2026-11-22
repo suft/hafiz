@@ -125,6 +125,9 @@ data class Progress(
     val levelLastDay: Map<String, Map<String, Long>> = emptyMap(),
     /** Move on to the next question by itself after an answer; off: the answer stays until Next is tapped. */
     val autoAdvance: Boolean = true,
+    /** Wait before the next question after a correct and after a wrong answer, in tenths of a second. */
+    val correctDelayTenths: Int = CORRECT_DELAY_DEFAULT,
+    val wrongDelayTenths: Int = WRONG_DELAY_DEFAULT,
     /** Light or dark colours, or the system's choice. */
     val themeMode: ThemeMode = ThemeMode.System,
     val autoPlayNoticeShown: Boolean = false,
@@ -251,6 +254,8 @@ data class Progress(
         quranFontSize = quranFontSize,
         lastPlayed = lastPlayed,
         autoAdvance = autoAdvance,
+        correctDelayTenths = correctDelayTenths,
+        wrongDelayTenths = wrongDelayTenths,
         themeMode = themeMode,
         autoPlayNoticeShown = autoPlayNoticeShown,
         welcomeDismissed = welcomeDismissed,
@@ -299,6 +304,13 @@ data class Progress(
     fun withQuranFontSize(size: Int): Progress =
         copy(quranFontSize = size.coerceIn(QURAN_FONT_MIN, QURAN_FONT_MAX))
 
+    /** The delays in milliseconds, clamped to the range (a file edited by hand may hold anything). */
+    val correctDelayMs: Long get() = correctDelayTenths.coerceIn(DELAY_MIN, DELAY_MAX) * 100L
+    val wrongDelayMs: Long get() = wrongDelayTenths.coerceIn(DELAY_MIN, DELAY_MAX) * 100L
+
+    fun withCorrectDelay(tenths: Int): Progress = copy(correctDelayTenths = tenths.coerceIn(DELAY_MIN, DELAY_MAX))
+    fun withWrongDelay(tenths: Int): Progress = copy(wrongDelayTenths = tenths.coerceIn(DELAY_MIN, DELAY_MAX))
+
     /** Keeps the higher of the stored and the new value, for the level's best score and the mode's best streak. */
     fun withRunBest(mode: GameMode, levelId: String, score: Int, streak: Int): Progress {
         val levels = runBestScores[mode.key].orEmpty()
@@ -333,6 +345,12 @@ data class Progress(
         const val QURAN_FONT_MIN = 14
         const val QURAN_FONT_MAX = 32
         const val QURAN_FONT_DEFAULT = 22
+
+        /** Feedback delay range and defaults, in tenths of a second (0.5 to 8 s). */
+        const val DELAY_MIN = 5
+        const val DELAY_MAX = 80
+        const val CORRECT_DELAY_DEFAULT = 12
+        const val WRONG_DELAY_DEFAULT = 22
 
         /** Answers kept per surah for its strength. */
         const val SURAH_WINDOW = 10
@@ -505,6 +523,14 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun setAutoAdvance(enabled: Boolean) {
         store.updateData { it.copy(autoAdvance = enabled) }
+    }
+
+    suspend fun setCorrectDelay(tenths: Int) {
+        store.updateData { it.withCorrectDelay(tenths) }
+    }
+
+    suspend fun setWrongDelay(tenths: Int) {
+        store.updateData { it.withWrongDelay(tenths) }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

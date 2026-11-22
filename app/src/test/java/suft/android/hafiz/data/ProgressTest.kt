@@ -148,6 +148,18 @@ class ProgressTest {
     }
 
     @Test
+    fun feedbackDelaysAreClampedAndKeptByStatisticsReset() {
+        assertEquals(1_200L, Progress().correctDelayMs)
+        assertEquals(2_200L, Progress().wrongDelayMs)
+        assertEquals(80, Progress().withCorrectDelay(100).correctDelayTenths)
+        assertEquals(5, Progress().withWrongDelay(1).wrongDelayTenths)
+        assertEquals(8_000L, Progress(correctDelayTenths = 999).correctDelayMs)
+        val reset = Progress(totalCorrect = 3, correctDelayTenths = 30, wrongDelayTenths = 40).afterStatisticsReset()
+        assertEquals(30, reset.correctDelayTenths)
+        assertEquals(40, reset.wrongDelayTenths)
+    }
+
+    @Test
     fun storedNextAyahFontSizeIsKept() {
         val p = json.decodeFromString(Progress.serializer(), """{"nextAyahFontSize":20}""")
         assertEquals(20, p.quranFontSize)

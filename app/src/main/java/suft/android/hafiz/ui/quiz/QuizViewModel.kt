@@ -108,8 +108,8 @@ class QuizViewModel(
     /** Off with a screen reader: the answer stays on screen until the user taps "Next". */
     private var autoAdvance = true
 
-    private var correctDelayMs = CORRECT_DELAY_MS
-    private var wrongDelayMs = WRONG_DELAY_MS
+    private var correctDelayMs = Progress.CORRECT_DELAY_DEFAULT * 100L
+    private var wrongDelayMs = Progress.WRONG_DELAY_DEFAULT * 100L
 
     /** The feedback times, stretched for users with an accessibility timeout; a timer already running keeps its time. */
     fun setFeedbackDelays(correctMs: Long, wrongMs: Long) {
@@ -435,10 +435,5 @@ class QuizViewModel(
         val s = _state.value
         if (!s.finished && s.answered && mode.isOver(s.number, s.wrong, s.total)) finishRound()
         else if (s.score > 0) recordRound()
-    }
-
-    internal companion object {
-        internal const val CORRECT_DELAY_MS = 1_200L
-        internal const val WRONG_DELAY_MS = 2_200L
     }
 }

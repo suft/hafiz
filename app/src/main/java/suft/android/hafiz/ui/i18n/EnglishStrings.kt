@@ -83,7 +83,7 @@ object EnglishStrings : Strings {
             "${mushafEditionName(MushafEdition.V2)}. Some ayahs start in a different place in each print; " +
             "scores are shared by both." +
             " It also sets the size of the Quran text in questions and answers." +
-            " There you also choose the theme and the reciter, and whether recitations play and answers advance by themselves."
+            " There you also choose the theme and the reciter, whether recitations play and answers advance by themselves, and how long an answer stays on screen before the next question."
     override val guideRevelationSource = "Answers follow the Madinah Mushaf, as on quran.com. Scholars differ on a few surahs."
     override fun statisticsSummary(percent: Int, total: Int) =
         "Accuracy ${percent(percent)} across ${questionsCount(total)}"
@@ -232,6 +232,9 @@ object EnglishStrings : Strings {
     override val autoPlayDescription = "Play the recitation automatically"
     override val autoAdvanceLabel = "Advance automatically"
     override val autoAdvanceNote = "Off: the answer stays on screen until you tap Next"
+    override val correctDelayLabel = "Wait after a correct answer"
+    override val wrongDelayLabel = "Wait after a wrong answer"
+    override fun seconds(tenths: Int) = "${number(tenths / 10)}.${number(tenths % 10)}\u00A0s"
     override val settingsAppSection = "App"
     override val settingsQuranTextSection = "Quran text"
     override val settingsQuizSection = "Quiz"

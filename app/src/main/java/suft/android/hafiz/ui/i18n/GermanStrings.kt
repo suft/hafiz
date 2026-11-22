@@ -85,7 +85,7 @@ object GermanStrings : Strings {
             "${mushafEditionName(MushafEdition.V2)}. Manche Verse beginnen in jedem Druck an einer anderen Stelle; " +
             "die Ergebnisse gelten für beide." +
             " Dort stellst du auch die Schriftgröße des Korantexts in Fragen und Antworten ein." +
-            " Dort wählst du auch das Design und den Rezitator und legst fest, ob Rezitationen von selbst abspielen und es nach einer Antwort automatisch weitergeht."
+            " Dort wählst du auch das Design und den Rezitator, legst fest, ob Rezitationen von selbst abspielen und es nach einer Antwort automatisch weitergeht, und wie lange die Antwort davor sichtbar bleibt."
     override val guideRevelationSource =
         "Die Antworten folgen dem Medina-Mushaf, wie auf quran.com. Bei einigen Suren sind sich die Gelehrten uneinig."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -238,6 +238,9 @@ object GermanStrings : Strings {
     override val autoPlayDescription = "Rezitation automatisch abspielen"
     override val autoAdvanceLabel = "Automatisch weiter"
     override val autoAdvanceNote = "Aus: Die Antwort bleibt sichtbar, bis du auf Weiter tippst"
+    override val correctDelayLabel = "Wartezeit nach richtiger Antwort"
+    override val wrongDelayLabel = "Wartezeit nach falscher Antwort"
+    override fun seconds(tenths: Int) = "${number(tenths / 10)},${number(tenths % 10)}\u00A0s"
     override val settingsAppSection = "App"
     override val settingsQuranTextSection = "Korantext"
     override val settingsQuizSection = "Quiz"

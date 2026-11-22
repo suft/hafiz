@@ -87,7 +87,7 @@ object FrenchStrings : Strings {
             "${mushafEditionName(MushafEdition.V2).replaceFirstChar { it.lowercase() }}. Certains versets commencent à un endroit différent selon l’édition\u00A0; " +
             "les scores sont communs aux deux." +
             " Elle règle aussi la taille du texte du Coran dans les questions et les réponses." +
-            " Elle permet aussi de choisir le thème et le récitateur, et de décider si les récitations se lancent et si les questions avancent d’elles-mêmes."
+            " Elle permet aussi de choisir le thème et le récitateur, de décider si les récitations se lancent et si les questions avancent d’elles-mêmes, et combien de temps la réponse reste affichée avant la question suivante."
     override val guideRevelationSource =
         "Les réponses suivent le Mushaf de Médine, comme sur quran.com. Les savants divergent sur quelques sourates."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -246,6 +246,9 @@ object FrenchStrings : Strings {
     override val autoPlayDescription = "Lancer la récitation automatiquement"
     override val autoAdvanceLabel = "Passer automatiquement à la suite"
     override val autoAdvanceNote = "Désactivé\u00A0: la réponse reste affichée jusqu’à ce que vous touchiez Suivant"
+    override val correctDelayLabel = "Délai après une bonne réponse"
+    override val wrongDelayLabel = "Délai après une mauvaise réponse"
+    override fun seconds(tenths: Int) = "${number(tenths / 10)},${number(tenths % 10)}\u00A0s"
     override val settingsAppSection = "Application"
     override val settingsQuranTextSection = "Texte du Coran"
     override val settingsQuizSection = "Quiz"

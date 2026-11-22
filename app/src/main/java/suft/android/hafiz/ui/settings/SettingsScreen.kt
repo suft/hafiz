@@ -24,11 +24,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,10 +45,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -53,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import suft.android.hafiz.AppContainer
@@ -78,7 +86,8 @@ private enum class SettingsPicker { Language, Theme, Edition, Reciter }
 
 /**
  * Settings page, opened from the gear on the main menu: three section cards (App: language and theme; Quran text:
- * size with a live preview and the mushaf print for Where's the Ayah?; Quiz: auto-advance, reciter and auto-play).
+ * size with a live preview and the mushaf print for Where's the Ayah?; Quiz: auto-advance with its two delays,
+ * reciter and auto-play).
  * Pickers open a [ChoiceSheet]: a choice applies when it is saved; the switches and the text size apply immediately.
  */
 @Composable
@@ -164,6 +173,19 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         ),
                         { Switch(checked = progress.autoAdvance, onCheckedChange = null) },
                     )
+                    ListRowDivider()
+                    DelaySlider(
+                        strings.correctDelayLabel,
+                        progress.correctDelayTenths.coerceIn(Progress.DELAY_MIN, Progress.DELAY_MAX),
+                        enabled = progress.autoAdvance,
+                        tag = "settings.correctDelay",
+                    ) { scope.launch { container.progress.setCorrectDelay(it) } }
+                    DelaySlider(
+                        strings.wrongDelayLabel,
+                        progress.wrongDelayTenths.coerceIn(Progress.DELAY_MIN, Progress.DELAY_MAX),
+                        enabled = progress.autoAdvance,
+                        tag = "settings.wrongDelay",
+                    ) { scope.launch { container.progress.setWrongDelay(it) } }
                     ListRowDivider()
                     ListRow(
                         HafizIcons.Reciter,
@@ -323,6 +345,43 @@ private fun FontSizeStepper(size: Int, onStep: (Int) -> Unit, preview: String) {
             textAlign = TextAlign.Center,
             color = scheme.onSurface,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        )
+    }
+}
+
+/**
+ * One feedback delay: its label and value above a slider of 0.5 to 8 s in 0.1 s steps. The value follows the thumb
+ * while dragging and is saved when it is released.
+ */
+@Composable
+private fun DelaySlider(label: String, tenths: Int, enabled: Boolean, tag: String, onChange: (Int) -> Unit) {
+    val strings = LocalStrings.current
+    val scheme = MaterialTheme.colorScheme
+    var value by remember(tenths) { mutableIntStateOf(tenths) }
+    val textColor = if (enabled) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f)
+    Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        // Read through the slider's own semantics below.
+        Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = textColor, modifier = Modifier.weight(1f))
+            Text(
+                strings.seconds(value),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) scheme.primary else textColor,
+            )
+        }
+        Slider(
+            value = value / 10f,
+            onValueChange = { value = (it * 10).roundToInt().coerceIn(Progress.DELAY_MIN, Progress.DELAY_MAX) },
+            onValueChangeFinished = { if (value != tenths) onChange(value) },
+            enabled = enabled,
+            valueRange = Progress.DELAY_MIN / 10f..Progress.DELAY_MAX / 10f,
+            steps = Progress.DELAY_MAX - Progress.DELAY_MIN - 1,
+            // 74 steps: tick marks would form a solid line.
+            colors = SliderDefaults.colors(activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
+            modifier = Modifier.testTag(tag).semantics {
+                contentDescription = label
+                stateDescription = strings.seconds(value)
+            },
         )
     }
 }

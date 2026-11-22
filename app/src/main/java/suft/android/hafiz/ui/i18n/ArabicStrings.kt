@@ -82,7 +82,7 @@ object ArabicStrings : Strings {
             "«${styleTitle(GameStyle.AyahPosition)}»: ${mushafEditionName(MushafEdition.V1)} وهي الافتراضية، أو " +
             "${mushafEditionName(MushafEdition.V2)}. تبدأ بعض الآيات في موضع مختلف في كل طبعة، والنتائج مشتركة بين الطبعتين." +
             " ويمكنك منه أيضًا تغيير حجم خط الآيات في الأسئلة والإجابات." +
-            " ومنه أيضًا تختار المظهر والقارئ، وتحدد هل تُشغَّل التلاوة وتنتقل الأسئلة تلقائيًا."
+            " ومنه أيضًا تختار المظهر والقارئ، وتحدد هل تُشغَّل التلاوة وتنتقل الأسئلة تلقائيًا، وكم تبقى الإجابة ظاهرة قبل السؤال التالي."
     override val guideRevelationSource = "الإجابات وفق مصحف المدينة النبوية كما في quran.com، وقد اختلف العلماء في بعض السور."
     override fun statisticsSummary(percent: Int, total: Int) =
         "دقة إجاباتك ${percent(percent)} في ${questionsCount(total)}"
@@ -239,6 +239,9 @@ object ArabicStrings : Strings {
     override val autoPlayDescription = "تشغيل التلاوة تلقائيًا"
     override val autoAdvanceLabel = "الانتقال تلقائيًا"
     override val autoAdvanceNote = "عند الإيقاف تبقى الإجابة ظاهرة حتى تضغط «التالي»"
+    override val correctDelayLabel = "مدة الانتظار بعد الإجابة الصحيحة"
+    override val wrongDelayLabel = "مدة الانتظار بعد الإجابة الخاطئة"
+    override fun seconds(tenths: Int) = "${number(tenths / 10)}٫${number(tenths % 10)}\u00A0ث"
     override val settingsAppSection = "التطبيق"
     override val settingsQuranTextSection = "نص القرآن"
     override val settingsQuizSection = "الأسئلة"

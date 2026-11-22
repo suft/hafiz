@@ -108,6 +108,7 @@ import suft.android.hafiz.AppContainer
 import suft.android.hafiz.audio.PlaybackStatus
 import suft.android.hafiz.audio.Reciter
 import suft.android.hafiz.audio.Reciters
+import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.ArabicText
 import suft.android.hafiz.domain.GameMode
@@ -178,8 +179,8 @@ fun QuizScreen(
     val touchExploration = rememberTouchExplorationEnabled()
     val autoAdvance = progress?.autoAdvance ?: true
     LaunchedEffect(touchExploration, autoAdvance) { vm.setAutoAdvance(!touchExploration && autoAdvance) }
-    val correctDelay = rememberAccessibleTimeout(QuizViewModel.CORRECT_DELAY_MS)
-    val wrongDelay = rememberAccessibleTimeout(QuizViewModel.WRONG_DELAY_MS)
+    val correctDelay = rememberAccessibleTimeout(progress?.correctDelayMs ?: (Progress.CORRECT_DELAY_DEFAULT * 100L))
+    val wrongDelay = rememberAccessibleTimeout(progress?.wrongDelayMs ?: (Progress.WRONG_DELAY_DEFAULT * 100L))
     LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
     LaunchedEffect(state.playbackError) {
         val error = state.playbackError ?: return@LaunchedEffect

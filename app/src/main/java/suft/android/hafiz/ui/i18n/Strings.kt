@@ -191,6 +191,11 @@ interface Strings {
     val autoPlayDescription: String
     val autoAdvanceLabel: String
     val autoAdvanceNote: String
+    val correctDelayLabel: String
+    val wrongDelayLabel: String
+
+    /** A delay of [tenths] tenths of a second, with one decimal: "1.2 s" / "١٫٢ ث". */
+    fun seconds(tenths: Int): String
     val settingsAppSection: String
     val settingsQuranTextSection: String
     val settingsQuizSection: String

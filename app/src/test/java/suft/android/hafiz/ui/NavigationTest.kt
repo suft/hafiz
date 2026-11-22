@@ -2,6 +2,7 @@ package suft.android.hafiz.ui
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasScrollAction
@@ -270,6 +273,22 @@ class NavigationTest {
         }
         rule.onNodeWithContentDescription(ArabicStrings.decreaseFontSize).performScrollTo().performClick()
         rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().quranFontSize } == 23 }
+    }
+
+    @Test
+    fun settingsSlidersSetFeedbackDelays() {
+        waitForHome()
+        rule.onNodeWithContentDescription(ArabicStrings.settings).performClick()
+        val container = (rule.activity.application as HafizApp).container
+        rule.onNodeWithTag("settings.correctDelay").performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
+        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().correctDelayTenths } == 30 }
+        rule.onNodeWithTag("settings.wrongDelay").performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(4.5f) }
+        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().wrongDelayTenths } == 45 }
+        rule.onNodeWithText(ArabicStrings.autoAdvanceLabel).performScrollTo().performClick()
+        rule.waitUntil(5_000) { !runBlocking { container.progress.progress.first().autoAdvance } }
+        rule.onNodeWithTag("settings.correctDelay").assertIsNotEnabled()
     }
 
     @Test

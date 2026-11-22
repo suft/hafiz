@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import suft.android.hafiz.AppContainer
+import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.domain.SurahOrderQuiz
 import suft.android.hafiz.ui.components.AppTopBar
@@ -96,8 +97,8 @@ fun SurahOrderScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
         val now = vm.state.value
         if (!now.finished && (now.answered || now.current > 0 || now.placed.isNotEmpty())) confirmLeave = true else onBack()
     }
-    val correctDelay = rememberAccessibleTimeout(SurahOrderViewModel.CORRECT_DELAY_MS)
-    val wrongDelay = rememberAccessibleTimeout(SurahOrderViewModel.WRONG_DELAY_MS)
+    val correctDelay = rememberAccessibleTimeout(progress?.correctDelayMs ?: (Progress.CORRECT_DELAY_DEFAULT * 100L))
+    val wrongDelay = rememberAccessibleTimeout(progress?.wrongDelayMs ?: (Progress.WRONG_DELAY_DEFAULT * 100L))
     LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
 
     Scaffold(
