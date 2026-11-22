@@ -31,6 +31,7 @@ import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.testing.TestData
+import suft.android.hafiz.testing.awaitProgress
 import suft.android.hafiz.testing.testContainer
 import suft.android.hafiz.ui.i18n.ArabicStrings
 import suft.android.hafiz.ui.i18n.EnglishStrings
@@ -109,5 +110,30 @@ class QuizLifecycleTest {
                 .joinToString().any { it in 'A'..'Z' || it in 'a'..'z' }
         }
         rule.onNodeWithText(EnglishStrings.questionProgress(1, 20)).assertIsDisplayed()
+    }
+
+    @Test
+    fun autoPlayNoticeOffersToTurnItOff() {
+        // Defaults: auto-play on, the notice not shown yet.
+        val container = testContainer(tmp)
+        val quran = TestData.quran
+        val level = Levels.forStyle(GameStyle.GuessSurah, quran)[0]
+        rule.setContent {
+            HafizTheme(AppLanguage.English, darkTheme = false) {
+                QuizScreen(
+                    container = container,
+                    quran = quran,
+                    level = level,
+                    mode = GameMode.Regular,
+                    onBack = {},
+                    onMainMenu = {},
+                )
+            }
+        }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(EnglishStrings.autoPlayNotice).fetchSemanticsNodes().isNotEmpty() }
+
+        rule.onNodeWithText(EnglishStrings.turnOff).performClick()
+
+        awaitProgress(container) { !it.autoPlay && it.autoPlayNoticeShown }
     }
 }

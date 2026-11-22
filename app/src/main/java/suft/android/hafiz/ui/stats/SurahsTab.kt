@@ -112,12 +112,19 @@ internal fun SurahsTab(
         }
 
         if (ranked.isEmpty()) {
-            // "No mistakes" says little after a handful of answers; until then the page reads as still empty.
+            // Nothing ranks as weak. "No mistakes" only when no surah ever had one (the lifetime counts include the window),
+            // and only after enough answers to mean something; until then the page reads as still empty.
+            val hadMistakes = progress.surahWrong.values.any { it > 0 }
             val enoughAnswers = scores.values.sumOf { it.total } >= Stats.NO_MISTAKES_MIN_ANSWERS
+            val stillEmpty = !hadMistakes && !enoughAnswers
             item {
                 Text(
-                    if (enoughAnswers) strings.noMistakes else strings.statisticsEmpty,
-                    style = if (enoughAnswers) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                    when {
+                        hadMistakes -> strings.nothingToReview(Stats.STRONG_PERCENT)
+                        enoughAnswers -> strings.noMistakes
+                        else -> strings.statisticsEmpty
+                    },
+                    style = if (stillEmpty) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()

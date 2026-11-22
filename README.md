@@ -91,6 +91,7 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `icons` | Regenerate the Phosphor and Hugeicons vector drawables in `res/drawable/` from pinned Iconify packages (python3) |
 | `reciters` | Check that every reciter has all 6236 ayah files on everyayah.com (python3) |
 | `test` (`t`) | JVM unit tests (quiz logic, progress, stats) and Robolectric UI tests |
+| `coverage` | The same tests with JaCoCo: line and branch coverage, HTML report in `app/build/reports/jacoco/jacocoDebugUnitTestReport/html/index.html` (no gate in CI) |
 | `lint` / `check` | Android lint / tests + lint |
 | `install`, `run`, `logcat` | Install on a device via adb, launch it, follow its logs |
 | `clean` | Delete build outputs |
@@ -130,14 +131,14 @@ tools/screenshots.py             captures the Play/README screenshots on an emul
 .gplay/config.json               pins the Play package (suft.android.hafiz) for gplay
 docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
-app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, SurahOrderQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest, RecitersTest, BundledLicenceTest)
-                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, SurahsTabTest, LevelsScreenTest, TodayTest); all run in `mise run test`
+app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, SurahOrderQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest, StringsContractTest, RecitersTest, PlaybackStatusTest, BundledLicenceTest)
+                                 and Robolectric UI tests (AppContainerTest, RecitationPlayerTest, HafizRootTest, HomeScreenTest, QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, OverviewTabTest, SurahsTabTest, ActivityTabTest, StatsScreenTest, LevelsScreenTest, CustomLevelScreenTest, TodayTest); all run in `mise run test`
 ```
 
 ### Versions
-AGP 9.4.1 · Gradle 9.8.2 · Kotlin 2.4.21 · Compose BOM 2026.09.00 · Media3 1.11.1 · compileSdk 37 · targetSdk 37 · minSdk 24.
+AGP 9.4.1 · Gradle 9.8.2 · Kotlin 2.4.21 · Compose BOM 2026.09.00 · Media3 1.11.1 · JaCoCo 0.8.13 (coverage report only) · compileSdk 37 · targetSdk 37 · minSdk 24.
 
-All versions are in `gradle/libs.versions.toml`. Android Studio's *Upgrade Assistant* can bump them. Dependency checksums are verified against `gradle/verification-metadata.xml`; after changing a version, run `./gradlew --write-verification-metadata sha256 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` and commit the updated file.
+All versions are in `gradle/libs.versions.toml`. Android Studio's *Upgrade Assistant* can bump them. Dependency checksums are verified against `gradle/verification-metadata.xml`; after changing a version, run `./gradlew --write-verification-metadata sha256 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:jacocoDebugUnitTestReport` and commit the updated file.
 
 ---
 

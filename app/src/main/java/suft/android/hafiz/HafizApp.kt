@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import suft.android.hafiz.audio.AudioCache
+import suft.android.hafiz.audio.Reciter
 import suft.android.hafiz.data.Progress
 import suft.android.hafiz.data.ProgressRepository
 import suft.android.hafiz.data.createProgressStore
@@ -51,6 +53,10 @@ enum class Asset { Quran, Mutashabihat, MushafLayout }
 class AppContainer(
     context: Context,
     progressFile: File = context.applicationContext.dataStoreFile(PROGRESS_FILE),
+    /** Where recitations are streamed from; tests use an address that refuses connections. */
+    val recitationBaseUrl: String = Reciter.BASE_URL,
+    /** Opens a bundled asset; tests make one fail. */
+    private val openAsset: (String) -> InputStream = context.applicationContext.assets::open,
 ) {
     val appContext: Context = context.applicationContext
 
@@ -73,7 +79,7 @@ class AppContainer(
         .flatMapLatest {
             flow<Quran?> {
                 emit(null)
-                emit(appContext.assets.open(QURAN_ASSET).let(QuranXmlParser::parse))
+                emit(openAsset(QURAN_ASSET).let(QuranXmlParser::parse))
             }
                 .flowOn(Dispatchers.IO)
                 .catch { e -> assetFailed(Asset.Quran, e); emit(null) }
@@ -82,12 +88,12 @@ class AppContainer(
 
     /** Similar-ayah pairs used for wrong options (Mutashabihat mode fully, the other modes for one option), parsed once the Quran is loaded (`null` until then or after a failure). */
     val mutashabihat: StateFlow<Mutashabihat?> = afterQuran(Asset.Mutashabihat) { q ->
-        appContext.assets.open(MUTASHABIHAT_ASSET).use { Mutashabihat.parse(it, q) }
+        openAsset(MUTASHABIHAT_ASSET).use { Mutashabihat.parse(it, q) }
     }
 
     /** Both editions' layouts (Where's the Ayah? questions), parsed once the Quran is loaded (`null` until then or after a failure). */
     val mushafLayouts: StateFlow<Map<MushafEdition, MushafLayout>?> = afterQuran(Asset.MushafLayout) { q ->
-        MushafEdition.entries.associateWith { e -> appContext.assets.open(e.asset).use { MushafLayout.parse(it, q) } }
+        MushafEdition.entries.associateWith { e -> openAsset(e.asset).use { MushafLayout.parse(it, q) } }
     }
 
     /**

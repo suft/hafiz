@@ -125,4 +125,21 @@ class RevelationViewModelTest {
         val (_, vm) = start(container)
         idleMainUntil { vm.state.value.previousBest == 3 }
     }
+
+    @Test
+    fun autoAdvanceResumesAfterScreenReaderTurnsOff() {
+        val container = testContainer(tmp)
+        val (_, vm) = start(container)
+        vm.setForeground(true)
+
+        // TalkBack was on: the answer stays until "Next"; turning it off must not strand the round.
+        vm.setAutoAdvance(false)
+        vm.select(vm.state.value.question.place)
+        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+        assertEquals(0, vm.state.value.current)
+
+        vm.setAutoAdvance(true)
+        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+        idleMainUntil { vm.state.value.current == 1 }
+    }
 }

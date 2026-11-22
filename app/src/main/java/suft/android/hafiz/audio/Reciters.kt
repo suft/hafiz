@@ -8,12 +8,12 @@ data class Reciter(val arabicName: String, val latinName: String, val folder: St
     fun name(language: AppLanguage): String = if (language == AppLanguage.Arabic) arabicName else latinName
 
     /** e.g. https://everyayah.com/data/Alafasy_64kbps/002255.mp3 (both numbers 1-based). */
-    fun url(surahNumber: Int, ayahNumber: Int): String =
+    fun url(surahNumber: Int, ayahNumber: Int, baseUrl: String = BASE_URL): String =
         // Locale.ROOT: an Arabic default locale would otherwise format Arabic-Indic digits.
-        String.format(Locale.ROOT, "%s%s/%03d%03d.mp3", BASE_URL, folder, surahNumber, ayahNumber)
+        String.format(Locale.ROOT, "%s%s/%03d%03d.mp3", baseUrl, folder, surahNumber, ayahNumber)
 
-    private companion object {
-        const val BASE_URL = "https://everyayah.com/data/"
+    companion object {
+        internal const val BASE_URL = "https://everyayah.com/data/"
     }
 }
 

@@ -219,6 +219,10 @@ description = "Run JVM unit tests (question generator, levels, stats, progress) 
 alias = "t"
 run = "./gradlew :app:testDebugUnitTest"
 
+[tasks.coverage]
+description = "Run the JVM and Robolectric tests with JaCoCo; HTML report in app/build/reports/jacoco/jacocoDebugUnitTestReport/html/index.html"
+run = "./gradlew :app:jacocoDebugUnitTestReport"
+
 [tasks.mutashabihat]
 description = "Re-download Aswaatul Qurraa's mutashabihat and regenerate app/src/main/assets/mutashabihat.txt (needs python3; --offline just merges tools/mutashabihat_supplement.txt)"
 run = "python3 tools/mutashabihat.py"

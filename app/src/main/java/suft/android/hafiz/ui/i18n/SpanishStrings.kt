@@ -170,6 +170,7 @@ object SpanishStrings : Strings {
     override val cancel = "Cancelar"
     override val statisticsEmpty = "Responde algunas preguntas para ver aquí las suras que necesitan repaso."
     override val noMistakes = "Ningún error hasta ahora."
+    override fun nothingToReview(percent: Int) = "Nada que repasar: todas las suras practicadas están en el ${percent(percent)} o más."
     override val surahsToReview = "Suras que necesitan repaso"
     override val accuracy = "Precisión"
     override fun correctAnswers(n: Int) = "Respuestas correctas: ${number(n)}"
@@ -268,7 +269,8 @@ object SpanishStrings : Strings {
     override val reviewWeakSurahs = "Repasar las suras más débiles"
     override val tierFew = "Pocas respuestas"
     override val guessingLevel = "Adivinar al azar"
-    override fun streakAtRisk(remaining: Int) = "Responde ${number(remaining)} más hoy para mantener tu racha"
+    override fun streakAtRisk(remaining: Int) =
+        "Te ${if (remaining == 1) "queda" else "quedan"} ${questionsCount(remaining)} hoy para mantener tu racha"
     override fun answersSoFar(n: Int) = "${questionsCount(n)} respondidas hasta ahora"
     override val resetSurah = "Restablecer esta sura"
     override fun resetSurahQuestion(name: String) = "¿Restablecer la sura $name?"

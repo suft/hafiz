@@ -31,4 +31,28 @@ class StatsTest {
         val scores = mapOf(1 to Score(1, 1), 2 to Score(1, 1))
         assertEquals(listOf(2, 1), Stats.reviewSurahs(scores, mapOf(1 to 10L, 2 to 5L)))
     }
+
+    @Test
+    fun tierBoundaries() {
+        assertEquals(SurahTier.NotPractised, Stats.tier(null))
+        assertEquals(SurahTier.NotPractised, Stats.tier(Score(0, 0)))
+        assertEquals(SurahTier.Few, Stats.tier(Score(4, 0)))
+        assertEquals(SurahTier.Weak, Stats.tier(Score(2, 3)))
+        assertEquals(SurahTier.Fair, Stats.tier(Score(3, 2)))
+        assertEquals(SurahTier.Fair, Stats.tier(Score(8, 1)))
+        assertEquals(SurahTier.Strong, Stats.tier(Score(9, 1)))
+    }
+
+    @Test
+    fun weakestFirstRanksConsistentMissesFirst() {
+        val scores = mapOf(0 to Score(0, 1), 1 to Score(1, 5), 2 to Score(9, 1), 3 to Score(5, 0))
+        assertEquals(listOf(1, 0), Stats.weakestFirst(scores).map { it.surahIndex })
+    }
+
+    @Test
+    fun runAverageRoundsHalfUp() {
+        assertEquals(4, RunStats(2, 7, 0, 0).average)
+        assertEquals(3, RunStats(2, 5, 0, 0).average)
+        assertEquals(0, RunStats(0, 0, 0, 0).average)
+    }
 }

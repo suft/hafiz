@@ -47,4 +47,20 @@ class StringsTest {
         assertEquals("منذ ١٠٠ يوم", ArabicStrings.daysAgo(100))
         assertEquals("منذ ١٠٣ أيام", ArabicStrings.daysAgo(103))
     }
+
+    @Test
+    fun streakHintAgreesWithItsCount() {
+        assertEquals("1 question to go today to keep your streak", EnglishStrings.streakAtRisk(1))
+        assertEquals("3 questions to go today to keep your streak", EnglishStrings.streakAtRisk(3))
+        assertEquals("Noch 1 Frage heute, um deine Serie zu halten", GermanStrings.streakAtRisk(1))
+        assertEquals("Noch 3 Fragen heute, um deine Serie zu halten", GermanStrings.streakAtRisk(3))
+        assertEquals("Te queda 1 pregunta hoy para mantener tu racha", SpanishStrings.streakAtRisk(1))
+        assertEquals("Te quedan 3 preguntas hoy para mantener tu racha", SpanishStrings.streakAtRisk(3))
+        assertEquals("Encore 1 question aujourd’hui pour garder votre série", FrenchStrings.streakAtRisk(1))
+        assertEquals("Encore 3 questions aujourd’hui pour garder votre série", FrenchStrings.streakAtRisk(3))
+        assertEquals("Ancora 1 domanda oggi per mantenere la tua serie", ItalianStrings.streakAtRisk(1))
+        assertEquals("Ancora 3 domande oggi per mantenere la tua serie", ItalianStrings.streakAtRisk(3))
+        assertEquals("Mais 1 pergunta hoje para manter sua sequência", PortugueseStrings.streakAtRisk(1))
+        assertEquals("Mais 3 perguntas hoje para manter sua sequência", PortugueseStrings.streakAtRisk(3))
+    }
 }

@@ -133,6 +133,10 @@ interface Strings {
     val cancel: String
     val statisticsEmpty: String
     val noMistakes: String
+
+    /** Nothing ranks as weak although some surah had a mistake: every practised surah is at [percent] % or better. */
+    fun nothingToReview(percent: Int): String
+
     val surahsToReview: String
     val accuracy: String
     fun correctAnswers(n: Int): String

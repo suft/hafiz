@@ -375,7 +375,9 @@ class QuizViewModel(
     }
 
     fun togglePlayback() {
-        val q = _state.value.question ?: return
+        val s = _state.value
+        val q = s.question ?: return
+        if (s.finished) return
         player.toggle(urlsFor(q))
     }
 
@@ -392,9 +394,10 @@ class QuizViewModel(
     fun setAutoPlay(enabled: Boolean) {
         _state.update { it.copy(autoPlay = enabled) }
         container.appScope.launch { repo.setAutoPlay(enabled) }
-        val q = _state.value.question ?: return
+        val s = _state.value
+        val q = s.question ?: return
         if (enabled) {
-            autoPlay(q)
+            if (!s.finished) autoPlay(q)
         } else {
             pendingAutoPlay = false
             player.pause()
@@ -418,7 +421,7 @@ class QuizViewModel(
 
     private fun urlsFor(q: Question): List<String> {
         val reciter = _state.value.reciter
-        return q.recitation.map { (surah, ayah) -> reciter.url(surah, ayah) }
+        return q.recitation.map { (surah, ayah) -> reciter.url(surah, ayah, container.recitationBaseUrl) }
     }
 
     override fun onCleared() {

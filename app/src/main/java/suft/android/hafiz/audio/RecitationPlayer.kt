@@ -209,12 +209,7 @@ class RecitationPlayer(
     }
 
     private fun updateStatus() {
-        _status.value = when {
-            player.isPlaying -> PlaybackStatus.Playing
-            player.playWhenReady && player.playbackState == Player.STATE_BUFFERING -> PlaybackStatus.Buffering
-            player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED -> PlaybackStatus.Idle
-            else -> PlaybackStatus.Paused
-        }
+        _status.value = playbackStatus(player.isPlaying, player.playWhenReady, player.playbackState)
     }
 
     private fun startTrimWatcher() {
@@ -244,5 +239,13 @@ class RecitationPlayer(
     }
 }
 
-private fun IOException.isOffline() = generateSequence<Throwable>(this) { it.cause }
+internal fun IOException.isOffline() = generateSequence<Throwable>(this) { it.cause }
     .any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException }
+
+/** What the play button shows for the player's state. */
+internal fun playbackStatus(isPlaying: Boolean, playWhenReady: Boolean, playbackState: Int): PlaybackStatus = when {
+    isPlaying -> PlaybackStatus.Playing
+    playWhenReady && playbackState == Player.STATE_BUFFERING -> PlaybackStatus.Buffering
+    playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED -> PlaybackStatus.Idle
+    else -> PlaybackStatus.Paused
+}
