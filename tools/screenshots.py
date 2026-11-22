@@ -519,6 +519,19 @@ def capture_store(lang, label):
     shot(lang, 8)
 
 
+def capture_settings(lang, label):
+    """The Settings page, scrolled to the bottom so the Quiz card with its delay sliders shows."""
+    launch()
+    wait_for(label["play"])
+    tap(label["settings"])
+    time.sleep(1)
+    wait_for(label["larger"])
+    for _ in range(2):
+        sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
+        time.sleep(0.7)
+    shot(lang, 3, extra=True)
+
+
 def capture_extras(lang, label):
     """The extra screenshots, taken in every language."""
     launch()
@@ -527,12 +540,7 @@ def capture_extras(lang, label):
     wait_for(label["developer"])
     shot(lang, 2, extra=True)
 
-    launch()
-    wait_for(label["play"])
-    tap(label["settings"])
-    time.sleep(1)
-    wait_for(label["larger"])
-    shot(lang, 3, extra=True)
+    capture_settings(lang, label)
 
     launch()
     wait_for(label["play"])
