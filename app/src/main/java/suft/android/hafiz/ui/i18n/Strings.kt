@@ -4,6 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
+import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 
@@ -231,7 +232,12 @@ interface Strings {
     val save: String
     val edit: String
     val delete: String
-    val moreOptions: String
+    fun levelSection(section: LevelSection): String
+    fun showMastered(count: Int): String
+    val hideMastered: String
+    val done: String
+    val moveUp: String
+    val moveDown: String
     val customLevelExists: String
     fun customLevelOneSurah(styleTitle: String): String
     fun deleteCustomLevelQuestion(name: String): String

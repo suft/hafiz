@@ -390,6 +390,7 @@ private fun AppNavHost(
                 onNewCustom = { nav.navigateFrom(entry, CustomLevelRoute("")) },
                 onEditCustom = { nav.navigateFrom(entry, CustomLevelRoute(it.key)) },
                 onDeleteCustom = { c -> container.appScope.launch { container.progress.deleteCustomLevel(c.key) } },
+                onSwapCustom = { a, b -> container.appScope.launch { container.progress.swapCustomLevels(a.key, b.key) } },
             )
         }
         composable<CustomLevelRoute> { entry ->

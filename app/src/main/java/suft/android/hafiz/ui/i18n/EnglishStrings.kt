@@ -3,6 +3,7 @@ package suft.android.hafiz.ui.i18n
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
+import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 
@@ -68,7 +69,7 @@ object EnglishStrings : Strings {
     override val guideLevels =
         "Each question style has levels covering different parts of the Quran, from the short surahs to the whole Quran. " +
             "Regular keeps your best round on each level and Survival your best game on each level. " +
-            "You can also build custom levels from the surahs or juz' you choose (below the level list). " +
+            "You can also build custom levels from the surahs or juz' you choose (above the level list). " +
             "Mutashabihat has no levels: its questions come from the whole Quran."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle: a Regular round has ${questionsCount(questions)}; a score of ${number(mastery)} or more masters the level."
@@ -277,7 +278,17 @@ object EnglishStrings : Strings {
     override val save = "Save"
     override val edit = "Edit"
     override val delete = "Delete"
-    override val moreOptions = "More options"
+    override fun levelSection(section: LevelSection) = when (section) {
+        LevelSection.Short -> "Short surahs"
+        LevelSection.Middle -> "Middle surahs"
+        LevelSection.Long -> "Long surahs"
+        LevelSection.Whole -> "Whole Quran"
+    }
+    override fun showMastered(count: Int) = "Show mastered (${number(count)})"
+    override val hideMastered = "Hide mastered"
+    override val done = "Done"
+    override val moveUp = "Move up"
+    override val moveDown = "Move down"
     override val customLevelExists = "A custom level with this selection already exists."
     override fun customLevelOneSurah(styleTitle: String) = "Inside one surah: not offered in $styleTitle."
     override fun deleteCustomLevelQuestion(name: String) = "Delete “$name”?"

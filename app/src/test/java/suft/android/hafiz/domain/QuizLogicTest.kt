@@ -349,4 +349,13 @@ class QuizLogicTest {
             assertEquals(4, q.options.toSet().size)
         }
     }
+
+    @Test
+    fun levelSectionsAreContiguousAndComplete() {
+        for (style in GameStyle.entries) {
+            val sections = Levels.forStyle(style, quran).map { it.section }
+            assertEquals("$style: out of order", sections.sortedBy { it.ordinal }, sections)
+            assertEquals("$style: a section is empty", LevelSection.entries.toSet(), sections.toSet())
+        }
+    }
 }

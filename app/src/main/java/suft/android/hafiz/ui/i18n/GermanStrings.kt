@@ -3,6 +3,7 @@ package suft.android.hafiz.ui.i18n
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
+import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 
@@ -70,7 +71,7 @@ object GermanStrings : Strings {
     override val guideLevels =
         "Jede Fragenart hat Stufen, die verschiedene Teile des Korans abdecken, von den kurzen Suren bis zum ganzen Koran. " +
             "Normal speichert deine beste Runde je Stufe, Überleben dein bestes Spiel je Stufe. " +
-            "Du kannst auch eigene Stufen aus Suren oder Juz' deiner Wahl anlegen (unter der Stufenliste). " +
+            "Du kannst auch eigene Stufen aus Suren oder Juz' deiner Wahl anlegen (über der Stufenliste). " +
             "Mutashabihat hat keine Stufen: Die Fragen stammen aus dem ganzen Koran."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle: Eine normale Runde hat ${questionsCount(questions)}; ab ${number(mastery)} Punkten ist die Stufe gemeistert."
@@ -283,7 +284,17 @@ object GermanStrings : Strings {
     override val save = "Speichern"
     override val edit = "Bearbeiten"
     override val delete = "Löschen"
-    override val moreOptions = "Weitere Optionen"
+    override fun levelSection(section: LevelSection) = when (section) {
+        LevelSection.Short -> "Kurze Suren"
+        LevelSection.Middle -> "Mittellange Suren"
+        LevelSection.Long -> "Lange Suren"
+        LevelSection.Whole -> "Ganzer Koran"
+    }
+    override fun showMastered(count: Int) = "Gemeisterte zeigen (${number(count)})"
+    override val hideMastered = "Gemeisterte ausblenden"
+    override val done = "Fertig"
+    override val moveUp = "Nach oben"
+    override val moveDown = "Nach unten"
     override val customLevelExists = "Eine eigene Stufe mit dieser Auswahl gibt es schon."
     override fun customLevelOneSurah(styleTitle: String) = "Innerhalb einer Sure: nicht in $styleTitle angeboten."
     override fun deleteCustomLevelQuestion(name: String) = "„$name“ löschen?"

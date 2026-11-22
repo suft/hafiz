@@ -92,6 +92,17 @@ data class Level(
     val surahs: List<Int> get() = custom?.surahs ?: surahRange.toList()
 }
 
+/** Where a built-in level is listed on the levels page, by the first surah it covers. */
+enum class LevelSection { Short, Middle, Long, Whole }
+
+val Level.section: LevelSection
+    get() = when {
+        firstSurah == 0 && lastSurah == Quran.SURAH_COUNT - 1 -> LevelSection.Whole // whole Quran and openings
+        firstSurah >= 66 -> LevelSection.Short // Al-Mulk (67) onwards: Juz' Tabarak and 'Amma
+        firstSurah >= 35 -> LevelSection.Middle // Ya-Sin (36) to At-Tahrim (66)
+        else -> LevelSection.Long
+    }
+
 /** Level tables, taken from the original app (surah numbers are 1-based here). */
 object Levels {
 

@@ -129,7 +129,7 @@ data class Progress(
     val themeMode: ThemeMode = ThemeMode.System,
     val autoPlayNoticeShown: Boolean = false,
     val welcomeDismissed: Boolean = false,
-    /** The player's own levels, in creation order. */
+    /** The player's own levels, in the player's order (a new one goes last). */
     val customLevels: List<CustomLevel> = emptyList(),
 ) {
     val overall: Score get() = Score(totalCorrect, totalWrong)
@@ -276,6 +276,14 @@ data class Progress(
     /** Removes the custom level keyed [key] with its scores; its rounds stay in [recentRounds]. */
     fun withoutCustomLevel(key: String): Progress =
         copy(customLevels = customLevels.filter { it.key != key }).withoutCustomScores(key)
+
+    /** Swaps the custom levels keyed [a] and [b] in the list order; unchanged when either is missing or they are the same. */
+    fun withCustomLevelsSwapped(a: String, b: String): Progress {
+        val i = customLevels.indexOfFirst { it.key == a }
+        val j = customLevels.indexOfFirst { it.key == b }
+        if (i < 0 || j < 0 || i == j) return this
+        return copy(customLevels = customLevels.toMutableList().also { it[i] = customLevels[j]; it[j] = customLevels[i] })
+    }
 
     private fun withoutCustomScores(key: String): Progress {
         val suffix = ":custom:$key"
@@ -521,6 +529,10 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun deleteCustomLevel(key: String) {
         store.updateData { it.withoutCustomLevel(key) }
+    }
+
+    suspend fun swapCustomLevels(a: String, b: String) {
+        store.updateData { it.withCustomLevelsSwapped(a, b) }
     }
 
     suspend fun setLanguage(language: AppLanguage) {

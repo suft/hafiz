@@ -21,19 +21,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** A heading above a rounded card that holds one group of list rows (Settings, Credits). */
+/**
+ * A heading above a rounded card that holds one group of list rows (Settings, Credits, Levels). An optional [action]
+ * sits at the end of the heading line.
+ */
 @Composable
-fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(title: String, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = scheme.primary,
-            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() },
-        )
+        if (action == null) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.primary,
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() },
+            )
+        } else {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.primary,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                action()
+            }
+        }
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow) {
             Column(content = content)
         }
@@ -42,8 +58,8 @@ fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 /** Separates two rows of a [SectionCard]; indented to line up with the row text, past the icon. */
 @Composable
-fun ColumnScope.ListRowDivider() {
-    HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
+fun ColumnScope.ListRowDivider(indent: Dp = 56.dp) {
+    HorizontalDivider(Modifier.padding(start = indent), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** One list row: icon, title, optional [value] and optional smaller [note]. The caller's [modifier] makes it tappable. */

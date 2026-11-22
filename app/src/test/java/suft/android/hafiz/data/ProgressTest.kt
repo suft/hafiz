@@ -301,4 +301,12 @@ class ProgressTest {
     fun clearingStatisticsKeepsCustomLevels() {
         assertEquals(listOf(sixtyTwo, yasin), withScores().afterStatisticsReset().customLevels)
     }
+
+    @Test
+    fun swappingCustomLevelsReordersThemAndKeepsScores() {
+        val p = withScores().withCustomLevelsSwapped(sixtyTwo.key, yasin.key)
+        assertEquals(listOf(yasin, sixtyTwo), p.customLevels)
+        assertEquals(12, p.best(oneTwoId))
+        assertEquals(withScores(), withScores().withCustomLevelsSwapped(sixtyTwo.key, "s=99"))
+    }
 }

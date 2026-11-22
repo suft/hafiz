@@ -35,7 +35,7 @@ A Quran memorisation quiz for Android, written in **Kotlin + Jetpack Compose** w
 
 From the main menu, **Play** opens the **game modes**; pick a mode, then a question style and a level (Mutashabihat has no levels: it always plays the whole Quran). **How to play** explains the styles, modes, levels and settings in the app.
 
-Under the level table of Regular and Survival, the **custom levels** section lets you save your own levels: several surahs, or several juz' (a juz' is its exact ayahs, bundled in `domain/Juz.kt`), never mixed. They are shared by all three question styles (Guess the Surah needs a selection that spans at least two surahs), get a name from the selection or one you type, and keep their own best score per style and mode; changing the selection resets those scores. Custom levels are not counted in the built-in totals ("mastered", points), the Styles and Modes badges or Statistics → Overview.
+Above the level table of Regular and Survival (whose built-in levels are grouped into short, middle and long surahs and the whole Quran, with mastered levels folded away), the **custom levels** section lets you save your own levels: several surahs, or several juz' (a juz' is its exact ayahs, bundled in `domain/Juz.kt`), never mixed. They are shared by all three question styles (Guess the Surah needs a selection that spans at least two surahs), get a name from the selection or one you type, can be reordered in the section's edit mode, and keep their own best score per style and mode; changing the selection resets those scores. Custom levels are not counted in the built-in totals ("mastered", points), the Styles and Modes badges or Statistics → Overview.
 
 | Game mode | How it ends | Score |
 |---|---|---|
@@ -131,7 +131,7 @@ tools/screenshots.py             captures the Play/README screenshots on an emul
 docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
 app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, SurahOrderQuizTest, StatsTest, ProgressTest, ProgressStoreTest, StringsTest, RecitersTest, BundledLicenceTest)
-                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, SurahsTabTest, TodayTest); all run in `mise run test`
+                                 and Robolectric UI tests (QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, SurahsTabTest, LevelsScreenTest, TodayTest); all run in `mise run test`
 ```
 
 ### Versions

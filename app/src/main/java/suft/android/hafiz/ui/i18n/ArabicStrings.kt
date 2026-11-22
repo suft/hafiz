@@ -3,6 +3,7 @@ package suft.android.hafiz.ui.i18n
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
+import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 
@@ -68,7 +69,7 @@ object ArabicStrings : Strings {
     override val guideLevels =
         "لكل نوع من الأسئلة مراحل تغطي أجزاء مختلفة من القرآن، من قصار السور حتى القرآن كله. " +
             "في الوضع العادي تُحفظ أفضل نتيجة لكل مرحلة، وفي البقاء أفضل لعبة لكل مرحلة. " +
-            "ويمكنك أيضاً إنشاء مراحل مخصّصة من السور أو الأجزاء التي تختارها (أسفل قائمة المراحل). " +
+            "ويمكنك أيضاً إنشاء مراحل مخصّصة من السور أو الأجزاء التي تختارها (أعلى قائمة المراحل). " +
             "أما المتشابهات فبلا مراحل: أسئلتها من القرآن كله."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "«$styleTitle»: تتكون الجولة العادية من ${questionsCount(questions)}، وتُتقَن المرحلة إذا بلغت نتيجتك ${number(mastery)} أو أكثر."
@@ -284,7 +285,17 @@ object ArabicStrings : Strings {
     override val save = "حفظ"
     override val edit = "تعديل"
     override val delete = "حذف"
-    override val moreOptions = "خيارات أخرى"
+    override fun levelSection(section: LevelSection) = when (section) {
+        LevelSection.Short -> "قصار السور"
+        LevelSection.Middle -> "أوساط السور"
+        LevelSection.Long -> "طوال السور"
+        LevelSection.Whole -> "القرآن كاملاً"
+    }
+    override fun showMastered(count: Int) = "إظهار المراحل المتقنة (${number(count)})"
+    override val hideMastered = "إخفاء المراحل المتقنة"
+    override val done = "تم"
+    override val moveUp = "نقل لأعلى"
+    override val moveDown = "نقل لأسفل"
     override val customLevelExists = "توجد مرحلة مخصّصة بهذا الاختيار."
     override fun customLevelOneSurah(styleTitle: String) = "داخل سورة واحدة: لا تُعرض في $styleTitle."
     override fun deleteCustomLevelQuestion(name: String) = "حذف «$name»؟"

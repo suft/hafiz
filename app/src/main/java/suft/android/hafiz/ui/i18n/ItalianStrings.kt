@@ -3,6 +3,7 @@ package suft.android.hafiz.ui.i18n
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
+import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 
@@ -69,7 +70,7 @@ object ItalianStrings : Strings {
     override val guideLevels =
         "Ogni tipo di domanda ha livelli che coprono parti diverse del Corano, dalle sure brevi a tutto il Corano. " +
             "Normale conserva il tuo round migliore di ogni livello e Sopravvivenza la tua partita migliore di ogni livello. " +
-            "Puoi anche creare livelli personalizzati con le sure o i juz' che scegli (sotto l’elenco dei livelli). " +
+            "Puoi anche creare livelli personalizzati con le sure o i juz' che scegli (sopra l’elenco dei livelli). " +
             "Mutashabihat non ha livelli: le sue domande provengono da tutto il Corano."
     override fun guideMastery(styleTitle: String, questions: Int, mastery: Int) =
         "$styleTitle: un round Normale ha ${questionsCount(questions)}; un punteggio di ${number(mastery)} o più padroneggia il livello."
@@ -281,7 +282,17 @@ object ItalianStrings : Strings {
     override val save = "Salva"
     override val edit = "Modifica"
     override val delete = "Elimina"
-    override val moreOptions = "Altre opzioni"
+    override fun levelSection(section: LevelSection) = when (section) {
+        LevelSection.Short -> "Sure brevi"
+        LevelSection.Middle -> "Sure medie"
+        LevelSection.Long -> "Sure lunghe"
+        LevelSection.Whole -> "Corano intero"
+    }
+    override fun showMastered(count: Int) = "Mostra padroneggiati (${number(count)})"
+    override val hideMastered = "Nascondi padroneggiati"
+    override val done = "Fine"
+    override val moveUp = "Sposta su"
+    override val moveDown = "Sposta giù"
     override val customLevelExists = "Esiste già un livello personalizzato con questa selezione."
     override fun customLevelOneSurah(styleTitle: String) = "Dentro una sola sura: non disponibile in $styleTitle."
     override fun deleteCustomLevelQuestion(name: String) = "Eliminare «$name»?"
