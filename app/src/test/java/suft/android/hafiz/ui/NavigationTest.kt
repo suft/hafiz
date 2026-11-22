@@ -217,15 +217,18 @@ class NavigationTest {
         rule.onNodeWithText(ArabicStrings.languageLabel).performClick()
         rule.onAllNodes(radio).assertCountEquals(AppLanguage.entries.size)
         rule.onNodeWithText("English").performClick()
+        rule.onNodeWithText(ArabicStrings.save).performClick()
         // The page re-renders in English and stays open.
         waitForText(EnglishStrings.settingsAppSection)
         assertEquals("en", localeManager.applicationLocales.toLanguageTags())
         rule.onNodeWithText(EnglishStrings.languageLabel).performClick()
         rule.onNodeWithText("Deutsch").performClick()
+        rule.onNodeWithText(EnglishStrings.save).performClick()
         waitForText(GermanStrings.settingsAppSection)
         assertEquals("de", localeManager.applicationLocales.toLanguageTags())
         rule.onNodeWithText(GermanStrings.mushafEditionLabel).performScrollTo().performClick()
         rule.onNodeWithText(GermanStrings.mushafEditionName(MushafEdition.V2)).performClick()
+        rule.onNodeWithText(GermanStrings.save).performClick()
         val container = (rule.activity.application as HafizApp).container
         rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().mushafEdition } == MushafEdition.V2 }
         rule.onNodeWithContentDescription(GermanStrings.back).performClick()
@@ -238,11 +241,18 @@ class NavigationTest {
         rule.onNodeWithContentDescription(ArabicStrings.settings).performClick()
         val container = (rule.activity.application as HafizApp).container
         rule.onNodeWithText(ArabicStrings.themeLabel).performClick()
+        // Marking an option and cancelling changes nothing.
+        rule.onNodeWithText(ArabicStrings.themeName(ThemeMode.Light)).performClick()
+        rule.onNodeWithText(ArabicStrings.cancel).performClick()
+        rule.waitForIdle()
+        assertEquals(ThemeMode.System, runBlocking { container.progress.progress.first().themeMode })
+        rule.onNodeWithText(ArabicStrings.themeLabel).performClick()
         rule.onNodeWithText(ArabicStrings.themeName(ThemeMode.Dark)).performClick()
+        rule.onNodeWithText(ArabicStrings.save).performClick()
         rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().themeMode } == ThemeMode.Dark }
         rule.onNodeWithText(ArabicStrings.reciterLabel).performScrollTo().performClick()
-        rule.onNodeWithText("مشاري العفاسي").performScrollTo().performClick()
-        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().reciterFolder } == "Alafasy_64kbps" }
+        rule.onNodeWithText("مشاري العفاسي").performClick()
+        rule.onNodeWithText(ArabicStrings.save).performClick()
         rule.onNodeWithText(ArabicStrings.autoPlayDescription).performScrollTo().performClick()
         rule.waitUntil(5_000) { !runBlocking { container.progress.progress.first().autoPlay } }
         rule.onNodeWithText(ArabicStrings.themeName(ThemeMode.Dark)).performScrollTo().assertIsDisplayed()

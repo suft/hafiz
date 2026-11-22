@@ -57,8 +57,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -119,6 +117,7 @@ import suft.android.hafiz.domain.PageSide
 import suft.android.hafiz.domain.Question
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.ui.components.AppTopBar
+import suft.android.hafiz.ui.components.ChoiceSheet
 import suft.android.hafiz.ui.components.RoundedProgressBar
 import suft.android.hafiz.ui.components.animatedCount
 import suft.android.hafiz.ui.components.indicatedVerticalScroll
@@ -789,9 +788,9 @@ private fun AudioBar(
             }
             Spacer(Modifier.width(4.dp))
 
-            var menuOpen by remember { mutableStateOf(false) }
+            var pickerOpen by remember { mutableStateOf(false) }
             Box(Modifier.weight(1f)) {
-                TextButton(onClick = { menuOpen = true }) {
+                TextButton(onClick = { pickerOpen = true }) {
                     // A long name shortens; the arrow that shows this is a menu always stays.
                     Text(
                         reciter.name(strings.language),
@@ -802,22 +801,14 @@ private fun AudioBar(
                     )
                     Icon(HafizIcons.Dropdown, contentDescription = strings.chooseReciter)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    Reciters.all.forEach { r ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    r.name(strings.language),
-                                    fontWeight = if (r == reciter) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (r == reciter) MaterialTheme.colorScheme.primary else Color.Unspecified,
-                                )
-                            },
-                            onClick = {
-                                menuOpen = false
-                                onReciter(r)
-                            },
-                        )
-                    }
+                if (pickerOpen) {
+                    ChoiceSheet(
+                        strings.reciterLabel,
+                        Reciters.all,
+                        reciter,
+                        onConfirm = onReciter,
+                        onDismiss = { pickerOpen = false },
+                    ) { Text(it.name(strings.language), style = MaterialTheme.typography.bodyLarge) }
                 }
             }
 

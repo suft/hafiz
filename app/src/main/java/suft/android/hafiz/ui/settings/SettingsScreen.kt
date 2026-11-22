@@ -18,19 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +63,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 import suft.android.hafiz.ui.components.AppTopBar
+import suft.android.hafiz.ui.components.ChoiceSheet
 import suft.android.hafiz.ui.components.ListRow
 import suft.android.hafiz.ui.components.ListRowDivider
 import suft.android.hafiz.ui.components.SectionCard
@@ -83,7 +79,7 @@ private enum class SettingsPicker { Language, Theme, Edition, Reciter }
 /**
  * Settings page, opened from the gear on the main menu: three section cards (App: language and theme; Quran text:
  * size with a live preview and the mushaf print for Where's the Ayah?; Quiz: auto-advance, reciter and auto-play).
- * Pickers open a radio-list dialog; every change applies immediately.
+ * Pickers open a [ChoiceSheet]: a choice applies when it is saved; the switches and the text size apply immediately.
  */
 @Composable
 fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: String, onBack: () -> Unit) {
@@ -195,11 +191,11 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
 
     val dismiss = { picker = null }
     when (picker) {
-        SettingsPicker.Language -> ChoiceDialog(
+        SettingsPicker.Language -> ChoiceSheet(
             strings.languageLabel,
             AppLanguage.entries,
             language,
-            onSelect = {
+            onConfirm = {
                 if (it != language) scope.launch { container.progress.setLanguage(it); SystemAppLanguage.set(context, it) }
             },
             onDismiss = dismiss,
@@ -215,18 +211,18 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                 },
             )
         }
-        SettingsPicker.Theme -> ChoiceDialog(
+        SettingsPicker.Theme -> ChoiceSheet(
             strings.themeLabel,
             ThemeMode.entries,
             themeMode,
-            onSelect = { if (it != themeMode) scope.launch { container.progress.setThemeMode(it) } },
+            onConfirm = { if (it != themeMode) scope.launch { container.progress.setThemeMode(it) } },
             onDismiss = dismiss,
         ) { Text(strings.themeName(it), style = MaterialTheme.typography.bodyLarge) }
-        SettingsPicker.Edition -> ChoiceDialog(
+        SettingsPicker.Edition -> ChoiceSheet(
             strings.mushafEditionLabel,
             MushafEdition.entries,
             edition,
-            onSelect = { if (it != edition) scope.launch { container.progress.setMushafEdition(it) } },
+            onConfirm = { if (it != edition) scope.launch { container.progress.setMushafEdition(it) } },
             onDismiss = dismiss,
         ) {
             Column {
@@ -238,11 +234,11 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                 )
             }
         }
-        SettingsPicker.Reciter -> ChoiceDialog(
+        SettingsPicker.Reciter -> ChoiceSheet(
             strings.reciterLabel,
             Reciters.all,
             reciter,
-            onSelect = { if (it != reciter) scope.launch { container.progress.setReciter(it.folder) } },
+            onConfirm = { if (it != reciter) scope.launch { container.progress.setReciter(it.folder) } },
             onDismiss = dismiss,
         ) { Text(it.name(strings.language), style = MaterialTheme.typography.bodyLarge) }
         null -> Unit
@@ -260,46 +256,6 @@ private val AppLanguage.endonym: String
         AppLanguage.Italian -> "Italiano"
         AppLanguage.Portuguese -> "Português"
     }
-
-/** A radio list in a dialog. Picking an option applies it and closes the dialog; the list scrolls for long sets. */
-@Composable
-private fun <T> ChoiceDialog(
-    title: String,
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-    option: @Composable (T) -> Unit,
-) {
-    val strings = LocalStrings.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
-                options.forEach {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .selectable(
-                                selected = it == selected,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(it); onDismiss() },
-                            )
-                            .padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = it == selected, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        option(it)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
-    )
-}
 
 /** A minus or plus button that keeps stepping while it is held: after 400 ms, every 80 ms. */
 @Composable
