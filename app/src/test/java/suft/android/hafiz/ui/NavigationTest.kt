@@ -44,6 +44,7 @@ import suft.android.hafiz.MainActivity
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.ui.i18n.ArabicStrings
 import suft.android.hafiz.ui.i18n.EnglishStrings
@@ -209,23 +210,42 @@ class NavigationTest {
     }
 
     @Test
-    fun settingsOverlayChangesLanguageAndEditionAndStaysOpen() {
+    fun settingsPageChangesLanguageAndEditionAndGoesBack() {
         waitForHome()
         rule.onNodeWithContentDescription(ArabicStrings.settings).performClick()
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
-        rule.onAllNodes(radio).assertCountEquals(AppLanguage.entries.size + MushafEdition.entries.size)
-        rule.onNodeWithText("English").performScrollTo().performClick()
+        rule.onNodeWithText(ArabicStrings.languageLabel).performClick()
+        rule.onAllNodes(radio).assertCountEquals(AppLanguage.entries.size)
+        rule.onNodeWithText("English").performClick()
         // The page re-renders in English and stays open.
-        waitForText(EnglishStrings.mushafEditionLabel)
+        waitForText(EnglishStrings.settingsAppSection)
         assertEquals("en", localeManager.applicationLocales.toLanguageTags())
-        rule.onNodeWithText("Deutsch").performScrollTo().performClick()
-        waitForText(GermanStrings.mushafEditionLabel)
+        rule.onNodeWithText(EnglishStrings.languageLabel).performClick()
+        rule.onNodeWithText("Deutsch").performClick()
+        waitForText(GermanStrings.settingsAppSection)
         assertEquals("de", localeManager.applicationLocales.toLanguageTags())
-        rule.onNodeWithText(GermanStrings.mushafEditionName(MushafEdition.V2)).performScrollTo().performClick()
+        rule.onNodeWithText(GermanStrings.mushafEditionLabel).performScrollTo().performClick()
+        rule.onNodeWithText(GermanStrings.mushafEditionName(MushafEdition.V2)).performClick()
         val container = (rule.activity.application as HafizApp).container
         rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().mushafEdition } == MushafEdition.V2 }
-        rule.onNodeWithContentDescription(GermanStrings.close).performClick()
+        rule.onNodeWithContentDescription(GermanStrings.back).performClick()
         waitForText(GermanStrings.statistics)
+    }
+
+    @Test
+    fun settingsSetThemeReciterAndAutoPlay() {
+        waitForHome()
+        rule.onNodeWithContentDescription(ArabicStrings.settings).performClick()
+        val container = (rule.activity.application as HafizApp).container
+        rule.onNodeWithText(ArabicStrings.themeLabel).performClick()
+        rule.onNodeWithText(ArabicStrings.themeName(ThemeMode.Dark)).performClick()
+        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().themeMode } == ThemeMode.Dark }
+        rule.onNodeWithText(ArabicStrings.reciterLabel).performScrollTo().performClick()
+        rule.onNodeWithText("مشاري العفاسي").performScrollTo().performClick()
+        rule.waitUntil(5_000) { runBlocking { container.progress.progress.first().reciterFolder } == "Alafasy_64kbps" }
+        rule.onNodeWithText(ArabicStrings.autoPlayDescription).performScrollTo().performClick()
+        rule.waitUntil(5_000) { !runBlocking { container.progress.progress.first().autoPlay } }
+        rule.onNodeWithText(ArabicStrings.themeName(ThemeMode.Dark)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -259,7 +279,7 @@ class NavigationTest {
     }
 
     @Test
-    fun creditsOverlayShowsTanzilAndCloses() {
+    fun creditsPageShowsTanzilAndGoesBack() {
         waitForHome()
         rule.onNodeWithContentDescription(ArabicStrings.credits).performClick()
         rule.onNodeWithText(ArabicStrings.creditsTanzil).assertIsDisplayed().assertHasClickAction()
@@ -268,8 +288,8 @@ class NavigationTest {
         rule.onNodeWithText("Phosphor Icons · Hugeicons").performScrollTo().assertIsDisplayed().assertHasClickAction()
         rule.onNodeWithText("AlrazyLabs").performScrollTo().assertIsDisplayed().assertHasNoClickAction()
         rule.onNodeWithText(ArabicStrings.developerName).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription(ArabicStrings.close).performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText(ArabicStrings.creditsTanzil).fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithContentDescription(ArabicStrings.back).performClick()
+        waitForHome()
     }
 
     @Test

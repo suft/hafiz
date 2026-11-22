@@ -43,6 +43,8 @@ ICONS = [
     ("ph", "minus", False), ("ph", "plus", False),
     ("ph", "dots-three-vertical", False), ("ph", "pencil-simple", False), ("ph", "trash", False),
     ("ph", "sliders-horizontal", False), ("ph", "sort-ascending", False),
+    ("ph", "globe", False), ("ph", "circle-half", False), ("ph", "text-aa", False), ("ph", "book-open", False),
+    ("ph", "fast-forward", False), ("ph", "microphone-stage", False), ("ph", "speaker-high", False),
     ("hi", "kaaba-01", False), ("hi", "the-prophets-mosque", False),
 ]
 ALLOWED = {"d", "fill", "fill-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"}

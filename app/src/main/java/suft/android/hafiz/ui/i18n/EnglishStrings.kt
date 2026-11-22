@@ -4,6 +4,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 object EnglishStrings : Strings {
     override val language = AppLanguage.English
@@ -80,7 +81,8 @@ object EnglishStrings : Strings {
             "${styleTitle(GameStyle.AyahPosition)}: the ${mushafEditionName(MushafEdition.V1)}, the default, or the " +
             "${mushafEditionName(MushafEdition.V2)}. Some ayahs start in a different place in each print; " +
             "scores are shared by both." +
-            " It also sets the size of the Quran text in questions and answers."
+            " It also sets the size of the Quran text in questions and answers." +
+            " There you also choose the theme and the reciter, and whether recitations play and answers advance by themselves."
     override val guideRevelationSource = "Answers follow the Madinah Mushaf, as on quran.com. Scholars differ on a few surahs."
     override fun statisticsSummary(percent: Int, total: Int) =
         "Accuracy ${percent(percent)} across ${questionsCount(total)}"
@@ -223,6 +225,16 @@ object EnglishStrings : Strings {
     override val autoPlayDescription = "Play the recitation automatically"
     override val autoAdvanceLabel = "Advance automatically"
     override val autoAdvanceNote = "Off: the answer stays on screen until you tap Next"
+    override val settingsAppSection = "App"
+    override val settingsQuranTextSection = "Quran text"
+    override val settingsQuizSection = "Quiz"
+    override val themeLabel = "Theme"
+    override val reciterLabel = "Reciter"
+    override fun themeName(mode: ThemeMode) = when (mode) {
+        ThemeMode.System -> "System default"
+        ThemeMode.Light -> "Light"
+        ThemeMode.Dark -> "Dark"
+    }
     override fun pageInEdition(page: Int, edition: String) = "Page ${number(page)} · $edition"
     override val leaveRoundTitle = "Leave this round?"
     override val leaveRoundBody = "Your answers so far are kept."

@@ -4,6 +4,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 object GermanStrings : Strings {
     override val language = AppLanguage.German
@@ -82,7 +83,8 @@ object GermanStrings : Strings {
             "${styleTitle(GameStyle.AyahPosition)}: ${mushafEditionName(MushafEdition.V1)} (Standard) oder " +
             "${mushafEditionName(MushafEdition.V2)}. Manche Verse beginnen in jedem Druck an einer anderen Stelle; " +
             "die Ergebnisse gelten für beide." +
-            " Dort stellst du auch die Schriftgröße des Korantexts in Fragen und Antworten ein."
+            " Dort stellst du auch die Schriftgröße des Korantexts in Fragen und Antworten ein." +
+            " Dort wählst du auch das Design und den Rezitator und legst fest, ob Rezitationen von selbst abspielen und es nach einer Antwort automatisch weitergeht."
     override val guideRevelationSource =
         "Die Antworten folgen dem Medina-Mushaf, wie auf quran.com. Bei einigen Suren sind sich die Gelehrten uneinig."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -229,6 +231,16 @@ object GermanStrings : Strings {
     override val autoPlayDescription = "Rezitation automatisch abspielen"
     override val autoAdvanceLabel = "Automatisch weiter"
     override val autoAdvanceNote = "Aus: Die Antwort bleibt sichtbar, bis du auf Weiter tippst"
+    override val settingsAppSection = "App"
+    override val settingsQuranTextSection = "Korantext"
+    override val settingsQuizSection = "Quiz"
+    override val themeLabel = "Design"
+    override val reciterLabel = "Rezitator"
+    override fun themeName(mode: ThemeMode) = when (mode) {
+        ThemeMode.System -> "Wie das System"
+        ThemeMode.Light -> "Hell"
+        ThemeMode.Dark -> "Dunkel"
+    }
     override fun pageInEdition(page: Int, edition: String) = "Seite ${number(page)} · $edition"
     override val leaveRoundTitle = "Runde verlassen?"
     override val leaveRoundBody = "Deine bisherigen Antworten bleiben gespeichert."

@@ -9,7 +9,7 @@ Effective 3 November 2026
 Hafiz (`suft.android.hafiz`) is a Quran memorisation quiz for Android, developed by Sufien Tout.
 
 ## Data on your device
-Your scores, statistics, answer history and settings (language, reciter, auto-play) are stored only on your device. The developer does not receive them. If Android backup is turned on in your system settings, Android may include them in your device backup to your Google account; that backup is handled by Android and Google under [Google's privacy policy](https://policies.google.com/privacy). Clearing the app's storage or uninstalling it deletes them from the device.
+Your scores, statistics, answer history and settings (language, theme, reciter, auto-play) are stored only on your device. The developer does not receive them. If Android backup is turned on in your system settings, Android may include them in your device backup to your Google account; that backup is handled by Android and Google under [Google's privacy policy](https://policies.google.com/privacy). Clearing the app's storage or uninstalling it deletes them from the device.
 
 ## Recitations
 When you play an ayah, the app downloads its audio file over HTTPS from [everyayah.com](https://everyayah.com), a third-party website. As with any web request, everyayah.com receives your IP address, the name of the file requested and the app's name in the User-Agent header ("Hafiz-Android"); the app sends nothing else. Downloaded audio is cached on your device (up to 200 MB); Android may delete it when storage runs low, and it is deleted when you clear the app's cache or storage or uninstall it.

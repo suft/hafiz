@@ -4,6 +4,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 object PortugueseStrings : Strings {
     override val language = AppLanguage.Portuguese
@@ -82,7 +83,8 @@ object PortugueseStrings : Strings {
             "${styleTitle(GameStyle.AyahPosition)}: a ${mushafEditionName(MushafEdition.V1).replaceFirstChar { it.lowercase() }}, a padrão, ou a " +
             "${mushafEditionName(MushafEdition.V2).replaceFirstChar { it.lowercase() }}. Alguns versículos começam em lugares diferentes em cada edição; " +
             "as pontuações são compartilhadas entre as duas." +
-            " Ela também ajusta o tamanho do texto do Alcorão nas perguntas e nas respostas."
+            " Ela também ajusta o tamanho do texto do Alcorão nas perguntas e nas respostas." +
+            " Ela também permite escolher o tema e o recitador, e se as recitações tocam e as perguntas avançam sozinhas."
     override val guideRevelationSource =
         "As respostas seguem o Mushaf de Medina, como no quran.com. Os sábios divergem sobre algumas suratas."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -232,6 +234,16 @@ object PortugueseStrings : Strings {
     override val autoPlayDescription = "Tocar a recitação automaticamente"
     override val autoAdvanceLabel = "Avançar automaticamente"
     override val autoAdvanceNote = "Desativado: a resposta fica na tela até você tocar em Avançar"
+    override val settingsAppSection = "Aplicativo"
+    override val settingsQuranTextSection = "Texto do Alcorão"
+    override val settingsQuizSection = "Perguntas"
+    override val themeLabel = "Tema"
+    override val reciterLabel = "Recitador"
+    override fun themeName(mode: ThemeMode) = when (mode) {
+        ThemeMode.System -> "Conforme o sistema"
+        ThemeMode.Light -> "Claro"
+        ThemeMode.Dark -> "Escuro"
+    }
     override fun pageInEdition(page: Int, edition: String) = "Página ${number(page)} · $edition"
     override val leaveRoundTitle = "Sair desta rodada?"
     override val leaveRoundBody = "Suas respostas até agora são mantidas."

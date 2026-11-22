@@ -4,6 +4,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 object FrenchStrings : Strings {
     override val language = AppLanguage.French
@@ -84,7 +85,8 @@ object FrenchStrings : Strings {
             "${styleTitle(GameStyle.AyahPosition)}\u00A0: l’${mushafEditionName(MushafEdition.V1).replaceFirstChar { it.lowercase() }}, par défaut, ou l’" +
             "${mushafEditionName(MushafEdition.V2).replaceFirstChar { it.lowercase() }}. Certains versets commencent à un endroit différent selon l’édition\u00A0; " +
             "les scores sont communs aux deux." +
-            " Elle règle aussi la taille du texte du Coran dans les questions et les réponses."
+            " Elle règle aussi la taille du texte du Coran dans les questions et les réponses." +
+            " Elle permet aussi de choisir le thème et le récitateur, et de décider si les récitations se lancent et si les questions avancent d’elles-mêmes."
     override val guideRevelationSource =
         "Les réponses suivent le Mushaf de Médine, comme sur quran.com. Les savants divergent sur quelques sourates."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -237,6 +239,16 @@ object FrenchStrings : Strings {
     override val autoPlayDescription = "Lancer la récitation automatiquement"
     override val autoAdvanceLabel = "Passer automatiquement à la suite"
     override val autoAdvanceNote = "Désactivé\u00A0: la réponse reste affichée jusqu’à ce que vous touchiez Suivant"
+    override val settingsAppSection = "Application"
+    override val settingsQuranTextSection = "Texte du Coran"
+    override val settingsQuizSection = "Quiz"
+    override val themeLabel = "Thème"
+    override val reciterLabel = "Récitateur"
+    override fun themeName(mode: ThemeMode) = when (mode) {
+        ThemeMode.System -> "Selon le système"
+        ThemeMode.Light -> "Clair"
+        ThemeMode.Dark -> "Sombre"
+    }
     override fun pageInEdition(page: Int, edition: String) = "Page ${number(page)} · $edition"
     override val leaveRoundTitle = "Quitter cette manche\u202F?"
     override val leaveRoundBody = "Vos réponses jusqu’ici sont conservées."

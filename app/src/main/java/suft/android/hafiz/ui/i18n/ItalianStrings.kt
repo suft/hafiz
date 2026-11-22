@@ -4,6 +4,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 object ItalianStrings : Strings {
     override val language = AppLanguage.Italian
@@ -81,7 +82,8 @@ object ItalianStrings : Strings {
             "${styleTitle(GameStyle.AyahPosition)}: la ${mushafEditionName(MushafEdition.V1).replaceFirstChar { it.lowercase() }}, predefinita, o la " +
             "${mushafEditionName(MushafEdition.V2).replaceFirstChar { it.lowercase() }}. Alcuni versetti iniziano in un punto diverso in ciascuna edizione; " +
             "i punteggi sono condivisi da entrambe." +
-            " Regola anche la dimensione del testo del Corano nelle domande e nelle risposte."
+            " Regola anche la dimensione del testo del Corano nelle domande e nelle risposte." +
+            " Permette anche di scegliere il tema e il recitatore, e se le recitazioni partono e le domande avanzano da sole."
     override val guideRevelationSource =
         "Le risposte seguono il Mushaf di Medina, come su quran.com. I sapienti divergono su alcune sure."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -227,6 +229,16 @@ object ItalianStrings : Strings {
     override val autoPlayDescription = "Riproduci la recitazione automaticamente"
     override val autoAdvanceLabel = "Avanza automaticamente"
     override val autoAdvanceNote = "Disattivato: la risposta resta sullo schermo finché non tocchi Avanti"
+    override val settingsAppSection = "App"
+    override val settingsQuranTextSection = "Testo del Corano"
+    override val settingsQuizSection = "Quiz"
+    override val themeLabel = "Tema"
+    override val reciterLabel = "Recitatore"
+    override fun themeName(mode: ThemeMode) = when (mode) {
+        ThemeMode.System -> "Come il sistema"
+        ThemeMode.Light -> "Chiaro"
+        ThemeMode.Dark -> "Scuro"
+    }
     override fun pageInEdition(page: Int, edition: String) = "Pagina ${number(page)} · $edition"
     override val leaveRoundTitle = "Uscire da questo round?"
     override val leaveRoundBody = "Le tue risposte finora vengono conservate."

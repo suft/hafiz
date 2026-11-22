@@ -12,7 +12,7 @@ fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/{1..8}.png (what Pl
 Seven more per language go to fastlane/screenshots-extra/{ar,en-US,de-DE,es-ES,fr-FR,it-IT,pt-BR}/{1..7}.png (not
 uploaded):
 
-  1 the load screen, 2 the Credits overlay, 3 the Settings page scrolled to the Quran text size,
+  1 the load screen, 2 the Credits page, 3 the Settings page,
   4 How to play, 5 the levels of Guess the Surah, 6 a Makki or Madani question, 7 the Survival game-over result.
 
 Needs KVM, adb/sdkmanager/avdmanager on PATH and ANDROID_HOME set (mise does both). The first run downloads the
@@ -531,11 +531,6 @@ def capture_extras(lang, label):
     wait_for(label["play"])
     tap(label["settings"])
     time.sleep(1)
-    # The page scrolls and its lower part is not in the UI tree until scrolled to: swipe to the end, which brings
-    # the text size stepper and its preview into view.
-    for _ in range(2):
-        sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 4} 400")
-        time.sleep(0.7)
     wait_for(label["larger"])
     shot(lang, 3, extra=True)
 

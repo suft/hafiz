@@ -4,6 +4,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 object ArabicStrings : Strings {
     override val language = AppLanguage.Arabic
@@ -79,7 +80,8 @@ object ArabicStrings : Strings {
         get() = "زر الإعدادات أعلى القائمة الرئيسية يغيّر لغة التطبيق والمصحف الذي تعتمده " +
             "«${styleTitle(GameStyle.AyahPosition)}»: ${mushafEditionName(MushafEdition.V1)} وهي الافتراضية، أو " +
             "${mushafEditionName(MushafEdition.V2)}. تبدأ بعض الآيات في موضع مختلف في كل طبعة، والنتائج مشتركة بين الطبعتين." +
-            " ويمكنك منه أيضًا تغيير حجم خط الآيات في الأسئلة والإجابات."
+            " ويمكنك منه أيضًا تغيير حجم خط الآيات في الأسئلة والإجابات." +
+            " ومنه أيضًا تختار المظهر والقارئ، وتحدد هل تُشغَّل التلاوة وتنتقل الأسئلة تلقائيًا."
     override val guideRevelationSource = "الإجابات وفق مصحف المدينة النبوية كما في quran.com، وقد اختلف العلماء في بعض السور."
     override fun statisticsSummary(percent: Int, total: Int) =
         "دقة إجاباتك ${percent(percent)} في ${questionsCount(total)}"
@@ -230,6 +232,16 @@ object ArabicStrings : Strings {
     override val autoPlayDescription = "تشغيل التلاوة تلقائيًا"
     override val autoAdvanceLabel = "الانتقال تلقائيًا"
     override val autoAdvanceNote = "عند الإيقاف تبقى الإجابة ظاهرة حتى تضغط «التالي»"
+    override val settingsAppSection = "التطبيق"
+    override val settingsQuranTextSection = "نص القرآن"
+    override val settingsQuizSection = "الأسئلة"
+    override val themeLabel = "المظهر"
+    override val reciterLabel = "القارئ"
+    override fun themeName(mode: ThemeMode) = when (mode) {
+        ThemeMode.System -> "حسب النظام"
+        ThemeMode.Light -> "فاتح"
+        ThemeMode.Dark -> "داكن"
+    }
     override fun pageInEdition(page: Int, edition: String) = "الصفحة ${number(page)} · $edition"
     override val leaveRoundTitle = "الخروج من هذه الجولة؟"
     override val leaveRoundBody = "تُحفظ إجاباتك حتى الآن."

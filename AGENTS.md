@@ -55,7 +55,7 @@ Update these in the same change as the code. A change is not done while one of t
 - **`docs/privacy-policy.md`** and the Data safety section of `fastlane/play-console.md`: when data leaving the device changes (new network endpoint, new SDK, backup rules).
 - **`fastlane/metadata/android/*/`** (ar, en-US, de-DE, es-ES, fr-FR, it-IT, pt-BR): when modes, styles, level counts or the reciter count change; add `changelogs/<versionCode>.txt` (every locale) for every release.
 - **How-to-play text** in `ui/i18n/Strings.kt` (every language object: the `guide*` members and the style/mode titles and subtitles): when the rules a player sees change (modes, levels, mastery, lives).
-- **Screenshots** (`fastlane/metadata/android/*/images/phoneScreenshots/`, 1–4 shown in `README.md`; the 7 extras per language in `fastlane/screenshots-extra/`, not uploaded): rerun `mise run screenshots` when the main menu, the quiz screens, Statistics → Surahs, the game modes, the Surah order round, the Makki or Madani and Survival result screens, the load screen, the Credits overlay, the Settings page, How to play or the levels list visibly change, or when a label in `tools/screenshots.py` changes in the `*Strings.kt` files.
+- **Screenshots** (`fastlane/metadata/android/*/images/phoneScreenshots/`, 1–4 shown in `README.md`; the 7 extras per language in `fastlane/screenshots-extra/`, not uploaded): rerun `mise run screenshots` when the main menu, the quiz screens, Statistics → Surahs, the game modes, the Surah order round, the Makki or Madani and Survival result screens, the load screen, the Credits page, the Settings page, How to play or the levels list visibly change, or when a label in `tools/screenshots.py` changes in the `*Strings.kt` files.
 
 ## Commits
 

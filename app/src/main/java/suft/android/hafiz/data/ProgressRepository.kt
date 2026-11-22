@@ -38,6 +38,7 @@ import suft.android.hafiz.domain.Level
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.RunStats
 import suft.android.hafiz.domain.Score
+import suft.android.hafiz.domain.ThemeMode
 
 /** The latest normal (not review) round started: what Home offers under "Continue". */
 @Serializable
@@ -124,6 +125,8 @@ data class Progress(
     val levelLastDay: Map<String, Map<String, Long>> = emptyMap(),
     /** Move on to the next question by itself after an answer; off: the answer stays until Next is tapped. */
     val autoAdvance: Boolean = true,
+    /** Light or dark colours, or the system's choice. */
+    val themeMode: ThemeMode = ThemeMode.System,
     val autoPlayNoticeShown: Boolean = false,
     val welcomeDismissed: Boolean = false,
     /** The player's own levels, in creation order. */
@@ -248,6 +251,7 @@ data class Progress(
         quranFontSize = quranFontSize,
         lastPlayed = lastPlayed,
         autoAdvance = autoAdvance,
+        themeMode = themeMode,
         autoPlayNoticeShown = autoPlayNoticeShown,
         welcomeDismissed = welcomeDismissed,
         customLevels = customLevels,
@@ -493,6 +497,10 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun setAutoAdvance(enabled: Boolean) {
         store.updateData { it.copy(autoAdvance = enabled) }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        store.updateData { it.copy(themeMode = mode) }
     }
 
     suspend fun markAutoPlayNoticeShown() {

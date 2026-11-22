@@ -1,7 +1,9 @@
 package suft.android.hafiz.ui
 
 import android.os.SystemClock
+import android.app.Activity
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -34,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +54,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -70,9 +75,11 @@ import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.Levels
 import suft.android.hafiz.domain.Quran
+import suft.android.hafiz.domain.ThemeMode
 import suft.android.hafiz.ui.components.AppBackground
 import suft.android.hafiz.ui.components.AppTitle
 import suft.android.hafiz.ui.guide.GuideScreen
+import suft.android.hafiz.ui.credits.CreditsScreen
 import suft.android.hafiz.ui.home.HomeScreen
 import suft.android.hafiz.ui.levels.CustomLevelScreen
 import suft.android.hafiz.ui.levels.LevelsScreen
@@ -82,6 +89,7 @@ import suft.android.hafiz.ui.quiz.QuizScreen
 import suft.android.hafiz.ui.revelation.RevelationScreen
 import suft.android.hafiz.ui.stats.StatsScreen
 import suft.android.hafiz.ui.styles.StylesScreen
+import suft.android.hafiz.ui.settings.SettingsScreen
 import suft.android.hafiz.ui.i18n.LocalStrings
 import suft.android.hafiz.ui.theme.HafizTheme
 
@@ -135,6 +143,14 @@ object SurahOrderRoute
 @Serializable
 object StatsRoute
 
+/** Settings page, opened by the gear on Home. */
+@Serializable
+object SettingsRoute
+
+/** Credits page, opened by the info button on Home. */
+@Serializable
+object CreditsRoute
+
 // ---------------------------------------------------------------- root
 
 /** The load screen is the cold-start intro: it stays up at least this long so the tagline can be read. */
@@ -147,7 +163,21 @@ private var loadScreenStartedAt = 0L
 fun HafizRoot(container: AppContainer) {
     val progress by container.progressState.collectAsStateWithLifecycle()
     val loaded = progress
-    HafizTheme(language = loaded?.language ?: AppLanguage.English) {
+    val dark = when (loaded?.themeMode ?: ThemeMode.System) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
+    // enableEdgeToEdge() picks the system bar icon colours from the system theme; follow a forced theme too.
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+    HafizTheme(darkTheme = dark, language = loaded?.language ?: AppLanguage.English) {
         // Exposes Compose test tags as uiautomator resource-ids, which tools/screenshots.py taps.
         AppBackground(Modifier.semantics { testTagsAsResourceId = true }) {
             val quran by container.quran.collectAsStateWithLifecycle()
@@ -260,10 +290,11 @@ private fun AppNavHost(
             HomeScreen(
                 container = container,
                 progress = progress,
-                quranPreview = (1..2).joinToString("  ۝  ") { quran.text(it) },
                 onOpenPlay = { nav.navigateFrom(entry, ModesRoute) },
                 onOpenGuide = { nav.navigateFrom(entry, GuideRoute) },
                 onOpenStats = { nav.navigateFrom(entry, StatsRoute) },
+                onOpenSettings = { nav.navigateFrom(entry, SettingsRoute) },
+                onOpenCredits = { nav.navigateFrom(entry, CreditsRoute) },
                 continueTo = continueTo,
                 onContinue = {
                     continueTo?.let { (mode, level) ->
@@ -295,6 +326,17 @@ private fun AppNavHost(
         }
         composable<GuideRoute> { entry ->
             GuideScreen(onBack = { nav.popFrom(entry) })
+        }
+        composable<SettingsRoute> { entry ->
+            SettingsScreen(
+                container = container,
+                progress = progress,
+                quranPreview = (1..2).joinToString("  ۝  ") { quran.text(it) },
+                onBack = { nav.popFrom(entry) },
+            )
+        }
+        composable<CreditsRoute> { entry ->
+            CreditsScreen(onBack = { nav.popFrom(entry) })
         }
         composable<StylesRoute> { entry ->
             val mode = GameMode.fromKey(entry.toRoute<StylesRoute>().mode)

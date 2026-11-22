@@ -5,6 +5,7 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
+import suft.android.hafiz.domain.ThemeMode
 
 /** Every piece of UI text that is not Quran text. Numbers always go through [number]. */
 interface Strings {
@@ -183,6 +184,12 @@ interface Strings {
     val autoPlayDescription: String
     val autoAdvanceLabel: String
     val autoAdvanceNote: String
+    val settingsAppSection: String
+    val settingsQuranTextSection: String
+    val settingsQuizSection: String
+    val themeLabel: String
+    val reciterLabel: String
+    fun themeName(mode: ThemeMode): String
     fun pageInEdition(page: Int, edition: String): String
     val leaveRoundTitle: String
     val leaveRoundBody: String

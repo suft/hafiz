@@ -55,7 +55,7 @@ Survival keeps a best score per level; Mutashabihat keeps one best score per sty
 
 Recitations stream from [everyayah.com](https://everyayah.com) (26 reciters). Quran text: [Tanzil](https://tanzil.net) (Simple, v1.0.2).
 
-The interface language (Arabic, English, German, Spanish, French, Italian or Brazilian Portuguese; a fresh install follows the device language when it is one of these, else English) and the mushaf print that Where's the Ayah? uses (1405H v1, the default, or 1421H v2) are chosen in Settings, the gear button on the main menu; scores and statistics are shared by both prints. Settings also sets the size of all Quran text, the question prompts and the Next Ayah answers (14 to 32 sp in steps of 1, default 22; on screen the text never exceeds 48 sp after the system font scale), with a live preview, and whether the quiz moves on by itself after an answer (touching the options after an answer also holds it until Next is tapped). On Android 13 and later the language is also the app's language in the system settings (Apps → Hafiz → Language), and changing either one changes both. The Quran text is always Arabic.
+The interface language (Arabic, English, German, Spanish, French, Italian or Brazilian Portuguese; a fresh install follows the device language when it is one of these, else English) and the mushaf print that Where's the Ayah? uses (1405H v1, the default, or 1421H v2) are chosen in Settings, the gear button on the main menu; scores and statistics are shared by both prints. Settings is a list in three groups: **App** (language, and the theme: follow the system, light or dark), **Quran text** (the size of all Quran text, the question prompts and the Next Ayah answers: 14 to 32 sp in steps of 1, default 22; on screen the text never exceeds 48 sp after the system font scale; with a live preview; and the mushaf print) and **Quiz** (whether the quiz moves on by itself after an answer, where touching the options after an answer also holds it until Next is tapped; the reciter; and whether recitations play automatically). The reciter and auto-play can also be changed inside a quiz. On Android 13 and later the language is also the app's language in the system settings (Apps → Hafiz → Language), and changing either one changes both. The Quran text is always Arabic.
 
 ---
 
@@ -117,7 +117,7 @@ app/src/main/
     domain/                      pure Kotlin: Quran index, XML parser, levels, question generator, stats
     data/ProgressRepository.kt   DataStore: best scores, per-surah stats, settings
     audio/                       reciters, ExoPlayer wrapper, disk cache
-    ui/                          Compose: home, modes, guide, levels, quiz (+ViewModel), stats, theme, icons (HafizIcons)
+    ui/                          Compose: home, settings, credits, modes, guide, levels, quiz (+ViewModel), stats, theme, icons (HafizIcons)
   res/font/                      Amiri, Rakkas, Marhey, Inter, IBM Plex Sans Arabic (all OFL)
   res/drawable/                  Phosphor and Hugeicons vector icons (generated: mise run icons), the hand-drawn rub el hizb ornament
   res/drawable-nodpi/            Hafiz artwork, monochrome icon (own work)
