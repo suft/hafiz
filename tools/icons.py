@@ -45,6 +45,8 @@ ICONS = [
     ("ph", "sliders-horizontal", False), ("ph", "sort-ascending", False),
     ("ph", "globe", False), ("ph", "circle-half", False), ("ph", "text-aa", False), ("ph", "book-open", False),
     ("ph", "fast-forward", False), ("ph", "microphone-stage", False), ("ph", "speaker-high", False),
+    ("ph", "user", False), ("ph", "lightbulb", False), ("ph", "book-open-text", False), ("ph", "shapes", False),
+    ("ph", "text-t", False), ("ph", "github-logo", False), ("ph", "scroll", False), ("ph", "shield-check", False),
     ("hi", "kaaba-01", False), ("hi", "the-prophets-mosque", False),
 ]
 ALLOWED = {"d", "fill", "fill-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"}

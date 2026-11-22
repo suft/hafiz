@@ -6,7 +6,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -22,16 +21,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +49,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -73,6 +68,9 @@ import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
 import suft.android.hafiz.ui.components.AppTopBar
+import suft.android.hafiz.ui.components.ListRow
+import suft.android.hafiz.ui.components.ListRowDivider
+import suft.android.hafiz.ui.components.SectionCard
 import suft.android.hafiz.ui.i18n.LocalStrings
 import suft.android.hafiz.ui.i18n.SystemAppLanguage
 import suft.android.hafiz.ui.icons.HafizIcons
@@ -126,16 +124,16 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                     .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                SettingsSection(strings.settingsAppSection) {
-                    SettingsRow(
+                SectionCard(strings.settingsAppSection) {
+                    ListRow(
                         HafizIcons.Language,
                         strings.languageLabel,
                         language.endonym,
                         Modifier.clickable(role = Role.Button) { picker = SettingsPicker.Language },
                         chevron,
                     )
-                    SettingsDivider()
-                    SettingsRow(
+                    ListRowDivider()
+                    ListRow(
                         HafizIcons.Theme,
                         strings.themeLabel,
                         strings.themeName(themeMode),
@@ -143,14 +141,14 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         chevron,
                     )
                 }
-                SettingsSection(strings.settingsQuranTextSection) {
+                SectionCard(strings.settingsQuranTextSection) {
                     FontSizeStepper(
                         progress.quranFontSize,
                         { delta -> scope.launch { container.progress.adjustQuranFontSize(delta) } },
                         quranPreview,
                     )
-                    SettingsDivider()
-                    SettingsRow(
+                    ListRowDivider()
+                    ListRow(
                         HafizIcons.Mushaf,
                         strings.mushafEditionLabel,
                         strings.mushafEditionName(edition),
@@ -158,8 +156,8 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         chevron,
                     )
                 }
-                SettingsSection(strings.settingsQuizSection) {
-                    SettingsRow(
+                SectionCard(strings.settingsQuizSection) {
+                    ListRow(
                         HafizIcons.AutoAdvance,
                         strings.autoAdvanceLabel,
                         strings.autoAdvanceNote,
@@ -170,16 +168,16 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         ),
                         { Switch(checked = progress.autoAdvance, onCheckedChange = null) },
                     )
-                    SettingsDivider()
-                    SettingsRow(
+                    ListRowDivider()
+                    ListRow(
                         HafizIcons.Reciter,
                         strings.reciterLabel,
                         reciter.name(strings.language),
                         Modifier.clickable(role = Role.Button) { picker = SettingsPicker.Reciter },
                         chevron,
                     )
-                    SettingsDivider()
-                    SettingsRow(
+                    ListRowDivider()
+                    ListRow(
                         HafizIcons.AutoPlay,
                         strings.autoPlayDescription,
                         null,
@@ -262,58 +260,6 @@ private val AppLanguage.endonym: String
         AppLanguage.Italian -> "Italiano"
         AppLanguage.Portuguese -> "Português"
     }
-
-/** A heading above a rounded card that holds one group of settings rows. */
-@Composable
-private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = scheme.primary,
-            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() },
-        )
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow) {
-            Column(content = content)
-        }
-    }
-}
-
-/** Separates two rows of a [SettingsSection]; indented to line up with the row text, past the icon. */
-@Composable
-private fun ColumnScope.SettingsDivider() {
-    HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-/** One settings row: icon, title and optional current [value]. The caller's [modifier] makes it tappable. */
-@Composable
-private fun SettingsRow(
-    icon: ImageVector,
-    title: String,
-    value: String?,
-    modifier: Modifier,
-    trailing: @Composable (() -> Unit)? = null,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = scheme.onSurfaceVariant)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
-            if (value != null) {
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            }
-        }
-        if (trailing != null) {
-            Spacer(Modifier.width(12.dp))
-            trailing()
-        }
-    }
-}
 
 /** A radio list in a dialog. Picking an option applies it and closes the dialog; the list scrolls for long sets. */
 @Composable

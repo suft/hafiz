@@ -79,7 +79,9 @@ import suft.android.hafiz.domain.ThemeMode
 import suft.android.hafiz.ui.components.AppBackground
 import suft.android.hafiz.ui.components.AppTitle
 import suft.android.hafiz.ui.guide.GuideScreen
+import suft.android.hafiz.ui.credits.BundledLicence
 import suft.android.hafiz.ui.credits.CreditsScreen
+import suft.android.hafiz.ui.credits.LicenceScreen
 import suft.android.hafiz.ui.home.HomeScreen
 import suft.android.hafiz.ui.levels.CustomLevelScreen
 import suft.android.hafiz.ui.levels.LevelsScreen
@@ -150,6 +152,10 @@ object SettingsRoute
 /** Credits page, opened by the info button on Home. */
 @Serializable
 object CreditsRoute
+
+/** One bundled licence text, by [BundledLicence] name, opened from Credits. */
+@Serializable
+data class LicenceRoute(val licence: String)
 
 // ---------------------------------------------------------------- root
 
@@ -336,7 +342,13 @@ private fun AppNavHost(
             )
         }
         composable<CreditsRoute> { entry ->
-            CreditsScreen(onBack = { nav.popFrom(entry) })
+            CreditsScreen(
+                onBack = { nav.popFrom(entry) },
+                onOpenLicence = { nav.navigateFrom(entry, LicenceRoute(it.name)) },
+            )
+        }
+        composable<LicenceRoute> { entry ->
+            LicenceScreen(BundledLicence.valueOf(entry.toRoute<LicenceRoute>().licence), onBack = { nav.popFrom(entry) })
         }
         composable<StylesRoute> { entry ->
             val mode = GameMode.fromKey(entry.toRoute<StylesRoute>().mode)

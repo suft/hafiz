@@ -282,14 +282,27 @@ class NavigationTest {
     fun creditsPageShowsTanzilAndGoesBack() {
         waitForHome()
         rule.onNodeWithContentDescription(ArabicStrings.credits).performClick()
-        rule.onNodeWithText(ArabicStrings.creditsTanzil).assertIsDisplayed().assertHasClickAction()
-        rule.onNodeWithText(ArabicStrings.creditsTanzilLicence).assertIsDisplayed()
+        rule.onNodeWithText(ArabicStrings.developerName).assertIsDisplayed()
+        rule.onNodeWithText(ArabicStrings.creditsTanzil).performScrollTo().assertIsDisplayed().assertHasClickAction()
+        rule.onNodeWithText(ArabicStrings.creditsTanzilLicence).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(ArabicStrings.creditsMushafEditions).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Phosphor Icons · Hugeicons").performScrollTo().assertIsDisplayed().assertHasClickAction()
+        rule.onAllNodesWithText("Phosphor Icons").onFirst().performScrollTo().assertIsDisplayed().assertHasClickAction()
+        rule.onAllNodesWithText("Hugeicons").onFirst().performScrollTo().assertIsDisplayed().assertHasClickAction()
         rule.onNodeWithText("AlrazyLabs").performScrollTo().assertIsDisplayed().assertHasNoClickAction()
-        rule.onNodeWithText(ArabicStrings.developerName).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription(ArabicStrings.back).performClick()
         waitForHome()
+    }
+
+    @Test
+    fun creditsOpensLicenceText() {
+        waitForHome()
+        rule.onNodeWithContentDescription(ArabicStrings.credits).performClick()
+        rule.onNodeWithText("Inter").performScrollTo().performClick()
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(hasText("SIL Open Font License, Version 1.1", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithContentDescription(ArabicStrings.back).performClick()
+        waitForText(ArabicStrings.developerName)
     }
 
     @Test

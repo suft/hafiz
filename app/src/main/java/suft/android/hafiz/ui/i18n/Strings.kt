@@ -81,12 +81,18 @@ interface Strings {
     val privacyPolicy: String
     val creditsSourcesHeading: String
     val creditsPeopleHeading: String
-    val creditsLegalHeading: String
+    val creditsLicencesHeading: String
     val creditsTanzilLicence: String
     val creditsMushafEditions: String
     val creditsIcons: String
-    val creditsIconsLicence: String
+    val creditsMitLicence: String
     val opensInBrowser: String
+    val creditsFonts: String
+    val creditsOflLicence: String
+    val creditsSourceCode: String
+    val noBrowser: String
+    val versionCopied: String
+    val copyVersion: String
     fun versionLabel(version: String): String
     fun totalPoints(points: Int): String
     fun masteredCount(mastered: Int, total: Int): String
