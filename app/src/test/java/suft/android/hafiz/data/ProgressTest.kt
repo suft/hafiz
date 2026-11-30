@@ -12,6 +12,7 @@ import suft.android.hafiz.domain.GameMode
 import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.Score
+import suft.android.hafiz.domain.Weekday
 
 class ProgressTest {
 
@@ -320,5 +321,43 @@ class ProgressTest {
         assertEquals(listOf(yasin, sixtyTwo), p.customLevels)
         assertEquals(12, p.best(oneTwoId))
         assertEquals(withScores(), withScores().withCustomLevelsSwapped(sixtyTwo.key, "s=99"))
+    }
+
+    @Test
+    fun theLastReminderDayCannotBeRemoved() {
+        val onlyMonday = Progress(reminderDays = setOf(Weekday.Monday))
+        assertEquals(setOf(Weekday.Monday), onlyMonday.withReminderDay(Weekday.Monday, false).reminderDays)
+        assertEquals(
+            setOf(Weekday.Monday, Weekday.Friday),
+            onlyMonday.withReminderDay(Weekday.Friday, true).reminderDays,
+        )
+        assertEquals(
+            setOf(Weekday.Friday),
+            onlyMonday.withReminderDay(Weekday.Friday, true).withReminderDay(Weekday.Monday, false).reminderDays,
+        )
+    }
+
+    @Test
+    fun reminderTimesStayInsideTheDay() {
+        assertEquals(1439, Progress().withReminderMinute(5000).reminderMinute)
+        assertEquals(0, Progress().withStreakReminderMinute(-5).streakReminderMinute)
+    }
+
+    @Test
+    fun clearingStatisticsKeepsTheReminderSettings() {
+        val set = Progress(
+            totalCorrect = 3,
+            reminderEnabled = true,
+            reminderMinute = 7 * 60 + 30,
+            reminderDays = setOf(Weekday.Tuesday, Weekday.Sunday),
+            streakReminderEnabled = true,
+            streakReminderMinute = 22 * 60,
+        )
+        val reset = set.afterStatisticsReset()
+        assertEquals(true, reset.reminderEnabled)
+        assertEquals(7 * 60 + 30, reset.reminderMinute)
+        assertEquals(setOf(Weekday.Tuesday, Weekday.Sunday), reset.reminderDays)
+        assertEquals(true, reset.streakReminderEnabled)
+        assertEquals(22 * 60, reset.streakReminderMinute)
     }
 }

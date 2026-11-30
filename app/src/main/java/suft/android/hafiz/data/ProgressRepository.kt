@@ -39,6 +39,7 @@ import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.RunStats
 import suft.android.hafiz.domain.Score
 import suft.android.hafiz.domain.ThemeMode
+import suft.android.hafiz.domain.Weekday
 
 /** The latest normal (not review) round started: what Home offers under "Continue". */
 @Serializable
@@ -134,6 +135,13 @@ data class Progress(
     val welcomeDismissed: Boolean = false,
     /** The player's own levels, in the player's order (a new one goes last). */
     val customLevels: List<CustomLevel> = emptyList(),
+    /** Daily reminder: on/off, minutes after local midnight, and the days it repeats on (never empty). */
+    val reminderEnabled: Boolean = false,
+    val reminderMinute: Int = REMINDER_DEFAULT_MINUTE,
+    val reminderDays: Set<Weekday> = Weekday.entries.toSet(),
+    /** Streak reminder: sent at [streakReminderMinute] every day, only while [streakAtRisk]. */
+    val streakReminderEnabled: Boolean = false,
+    val streakReminderMinute: Int = STREAK_REMINDER_DEFAULT_MINUTE,
 ) {
     val overall: Score get() = Score(totalCorrect, totalWrong)
 
@@ -183,6 +191,24 @@ data class Progress(
         if (lastStreakDay != NO_DAY && today - lastStreakDay <= 2) dayStreak else 0
 
     fun answersToday(today: Long): Int = if (lastActiveDay == today) answersOnLastActiveDay else 0
+
+    /** A streak is running and today has not earned its day yet (what Home and the streak reminder warn about). */
+    fun streakAtRisk(today: Long): Boolean = currentDayStreak(today) > 0 && lastStreakDay != today
+
+    /** Answers still needed today for the streak day; at least 1. */
+    fun streakAnswersLeft(today: Long): Int = (STREAK_MIN_ANSWERS - answersToday(today)).coerceAtLeast(1)
+
+    fun withReminderMinute(minute: Int): Progress = copy(reminderMinute = minute.coerceIn(0, MINUTES_PER_DAY - 1))
+
+    fun withStreakReminderMinute(minute: Int): Progress =
+        copy(streakReminderMinute = minute.coerceIn(0, MINUTES_PER_DAY - 1))
+
+    /** Adds or removes [day]; removing the last day leaves the set unchanged. */
+    fun withReminderDay(day: Weekday, on: Boolean): Progress = when {
+        on -> copy(reminderDays = reminderDays + day)
+        reminderDays == setOf(day) -> this
+        else -> copy(reminderDays = reminderDays - day)
+    }
 
     fun withAnswer(style: GameStyle, surahIndex: Int, correct: Boolean, day: Long): Progress {
         val sameDay = lastActiveDay != NO_DAY && day == lastActiveDay
@@ -260,6 +286,11 @@ data class Progress(
         autoPlayNoticeShown = autoPlayNoticeShown,
         welcomeDismissed = welcomeDismissed,
         customLevels = customLevels,
+        reminderEnabled = reminderEnabled,
+        reminderMinute = reminderMinute,
+        reminderDays = reminderDays,
+        streakReminderEnabled = streakReminderEnabled,
+        streakReminderMinute = streakReminderMinute,
     )
 
     /** "Reset this surah": forgets its answers only; the overall totals and the other surahs stay. */
@@ -357,6 +388,10 @@ data class Progress(
 
         /** Answers in a day for it to count towards the day streak. */
         const val STREAK_MIN_ANSWERS = 10
+
+        const val REMINDER_DEFAULT_MINUTE = 20 * 60
+        const val STREAK_REMINDER_DEFAULT_MINUTE = 21 * 60
+        const val MINUTES_PER_DAY = 24 * 60
     }
 }
 
@@ -523,6 +558,26 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun setAutoAdvance(enabled: Boolean) {
         store.updateData { it.copy(autoAdvance = enabled) }
+    }
+
+    suspend fun setReminder(enabled: Boolean) {
+        store.updateData { it.copy(reminderEnabled = enabled) }
+    }
+
+    suspend fun setReminderTime(minute: Int) {
+        store.updateData { it.withReminderMinute(minute) }
+    }
+
+    suspend fun setReminderDay(day: Weekday, on: Boolean) {
+        store.updateData { it.withReminderDay(day, on) }
+    }
+
+    suspend fun setStreakReminder(enabled: Boolean) {
+        store.updateData { it.copy(streakReminderEnabled = enabled) }
+    }
+
+    suspend fun setStreakReminderTime(minute: Int) {
+        store.updateData { it.withStreakReminderMinute(minute) }
     }
 
     suspend fun setCorrectDelay(tenths: Int) {

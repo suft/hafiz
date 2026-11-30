@@ -24,6 +24,7 @@ class StringsContractTest {
             method.name == "optionMarker" -> listOf(0, 1, 2, 3)
             type == Int::class.javaPrimitiveType || type == Int::class.javaObjectType -> listOf(7)
             type == String::class.java -> listOf("X" + ('a' + i))
+            type == Boolean::class.javaPrimitiveType -> listOf(true, false)
             type.isEnum -> type.enumConstants!!.toList()
             else -> fail("No sample for $type in ${method.name}").let { emptyList() }
         }

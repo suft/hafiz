@@ -1,11 +1,23 @@
 package suft.android.hafiz.ui.settings
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -20,6 +32,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +42,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +78,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,6 +91,7 @@ import suft.android.hafiz.data.Progress
 import suft.android.hafiz.domain.AppLanguage
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
+import suft.android.hafiz.domain.Weekday
 import suft.android.hafiz.ui.components.AppTopBar
 import suft.android.hafiz.ui.components.ChoiceSheet
 import suft.android.hafiz.ui.components.ListRow
@@ -82,13 +104,14 @@ import suft.android.hafiz.ui.theme.InterFont
 import suft.android.hafiz.ui.theme.NaskhFont
 import suft.android.hafiz.ui.theme.quranTextStyle
 
-private enum class SettingsPicker { Language, Theme, Edition, Reciter }
+private enum class SettingsPicker { Language, Theme, Edition, Reciter, ReminderTime, StreakReminderTime }
 
 /**
- * Settings page, opened from the gear on the main menu: three section cards (App: language and theme; Quran text:
+ * Settings page, opened from the gear on the main menu: four section cards (App: language and theme; Quran text:
  * size with a live preview and the mushaf print for Where's the Ayah?; Quiz: auto-advance with its two delays,
- * reciter and auto-play).
- * Pickers open a [ChoiceSheet]: a choice applies when it is saved; the switches and the text size apply immediately.
+ * reciter and auto-play; Reminders: the daily reminder with its time and days, and the streak reminder with its time).
+ * Pickers open a [ChoiceSheet] or a time dialog: a choice applies when it is saved; the switches and the text size
+ * apply immediately.
  */
 @Composable
 fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: String, onBack: () -> Unit) {
@@ -104,6 +127,42 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
     val themeMode = progress.themeMode
     val edition = progress.mushafEdition
     val reciter = Reciters.byFolder(progress.reciterFolder)
+    val is24Hour = DateFormat.is24HourFormat(context)
+    var notificationsAllowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    var pendingEnable by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val write = pendingEnable
+        pendingEnable = null
+        notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (granted && write != null) scope.launch { write() }
+    }
+    // Turning a reminder on asks for the notification permission first (Android 13+); a denial leaves it off.
+    fun turnOn(enabled: Boolean, write: suspend () -> Unit) {
+        val allowed = !enabled || Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (allowed) {
+            scope.launch { write() }
+        } else {
+            pendingEnable = write
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -207,6 +266,91 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         { Switch(checked = progress.autoPlay, onCheckedChange = null) },
                     )
                 }
+                SectionCard(strings.settingsRemindersSection) {
+                    ListRow(
+                        HafizIcons.Reminder,
+                        strings.reminderLabel,
+                        null,
+                        Modifier
+                            .toggleable(
+                                value = progress.reminderEnabled,
+                                role = Role.Switch,
+                                onValueChange = { on -> turnOn(on) { container.progress.setReminder(on) } },
+                            )
+                            .testTag("settings.reminder"),
+                        { Switch(checked = progress.reminderEnabled, onCheckedChange = null) },
+                    )
+                    if (progress.reminderEnabled) {
+                        ListRowDivider()
+                        ListRow(
+                            HafizIcons.ReminderTime,
+                            strings.reminderTimeLabel,
+                            strings.timeOfDay(progress.reminderMinute, is24Hour),
+                            Modifier
+                                .clickable(role = Role.Button) { picker = SettingsPicker.ReminderTime }
+                                .testTag("settings.reminderTime"),
+                            chevron,
+                        )
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            Modifier
+                                .padding(start = 56.dp, end = 16.dp, bottom = 12.dp)
+                                .semantics { contentDescription = strings.reminderDaysLabel },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (day in Weekday.inLocaleOrder()) {
+                                val selected = day in progress.reminderDays
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { scope.launch { container.progress.setReminderDay(day, !selected) } },
+                                    label = { Text(strings.weekdayShort(day)) },
+                                    modifier = Modifier
+                                        .testTag("settings.reminderDay.${day.name}")
+                                        .semantics { contentDescription = strings.weekdayName(day) },
+                                    enabled = !(selected && progress.reminderDays.size == 1),
+                                )
+                            }
+                        }
+                    }
+                    ListRowDivider()
+                    ListRow(
+                        HafizIcons.Streak,
+                        strings.streakReminderLabel,
+                        strings.streakReminderNote,
+                        Modifier
+                            .toggleable(
+                                value = progress.streakReminderEnabled,
+                                role = Role.Switch,
+                                onValueChange = { on -> turnOn(on) { container.progress.setStreakReminder(on) } },
+                            )
+                            .testTag("settings.streakReminder"),
+                        { Switch(checked = progress.streakReminderEnabled, onCheckedChange = null) },
+                    )
+                    if (progress.streakReminderEnabled) {
+                        ListRowDivider()
+                        ListRow(
+                            HafizIcons.ReminderTime,
+                            strings.reminderTimeLabel,
+                            strings.timeOfDay(progress.streakReminderMinute, is24Hour),
+                            Modifier
+                                .clickable(role = Role.Button) { picker = SettingsPicker.StreakReminderTime }
+                                .testTag("settings.streakReminderTime"),
+                            chevron,
+                        )
+                    }
+                    if ((progress.reminderEnabled || progress.streakReminderEnabled) && !notificationsAllowed) {
+                        Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
+                            Text(
+                                strings.notificationsBlocked,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.error,
+                            )
+                            TextButton(onClick = { openNotificationSettings() }) {
+                                Text(strings.openNotificationSettings)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -263,8 +407,35 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
             onConfirm = { if (it != reciter) scope.launch { container.progress.setReciter(it.folder) } },
             onDismiss = dismiss,
         ) { Text(it.name(strings.language), style = MaterialTheme.typography.bodyLarge) }
+        SettingsPicker.ReminderTime -> ReminderTimeDialog(
+            progress.reminderMinute,
+            is24Hour,
+            onConfirm = { m -> scope.launch { container.progress.setReminderTime(m) } },
+            onDismiss = dismiss,
+        )
+        SettingsPicker.StreakReminderTime -> ReminderTimeDialog(
+            progress.streakReminderMinute,
+            is24Hour,
+            onConfirm = { m -> scope.launch { container.progress.setStreakReminderTime(m) } },
+            onDismiss = dismiss,
+        )
         null -> Unit
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimeDialog(minute: Int, is24Hour: Boolean, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
+    val strings = LocalStrings.current
+    val state = rememberTimePickerState(minute / 60, minute % 60, is24Hour)
+    TimePickerDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.reminderTimeLabel) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(state.hour * 60 + state.minute); onDismiss() }) { Text(strings.save) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    ) { TimePicker(state) }
 }
 
 /** Endonyms, shown in the language row and dialog and read by TalkBack: they do not change with the UI language. */

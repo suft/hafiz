@@ -6,6 +6,7 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
+import suft.android.hafiz.domain.Weekday
 
 object FrenchStrings : Strings {
     override val language = AppLanguage.French
@@ -87,7 +88,8 @@ object FrenchStrings : Strings {
             "${mushafEditionName(MushafEdition.V2).replaceFirstChar { it.lowercase() }}. Certains versets commencent à un endroit différent selon l’édition\u00A0; " +
             "les scores sont communs aux deux." +
             " Elle règle aussi la taille du texte du Coran dans les questions et les réponses." +
-            " Elle permet aussi de choisir le thème et le récitateur, de décider si les récitations se lancent et si les questions avancent d’elles-mêmes, et combien de temps la réponse reste affichée avant la question suivante."
+            " Elle permet aussi de choisir le thème et le récitateur, de décider si les récitations se lancent et si les questions avancent d’elles-mêmes, et combien de temps la réponse reste affichée avant la question suivante." +
+            " Il peut aussi vous rappeler de réviser à l’heure et les jours de votre choix, et vous prévenir quand il vous manque encore des questions du jour pour votre série."
     override val guideRevelationSource =
         "Les réponses suivent le Mushaf de Médine, comme sur quran.com. Les savants divergent sur quelques sourates."
     override fun statisticsSummary(percent: Int, total: Int) =
@@ -311,4 +313,35 @@ object FrenchStrings : Strings {
     override fun customLevelOneSurah(styleTitle: String) = "Dans une seule sourate\u00A0: non proposé dans $styleTitle."
     override fun deleteCustomLevelQuestion(name: String) = "Supprimer «\u00A0$name\u00A0»\u00A0?"
     override val deleteCustomLevelBody = "Ses meilleurs scores sont aussi supprimés. Les parties déjà jouées restent dans l’historique."
+    override val settingsRemindersSection = "Rappels"
+    override val reminderLabel = "Rappel quotidien"
+    override val reminderTimeLabel = "Heure"
+    override val reminderDaysLabel = "Jours de rappel"
+    override val streakReminderLabel = "Rappel de série"
+    override val streakReminderNote = "Seulement s’il manque encore les questions du jour"
+    override val notificationsBlocked = "Les notifications de Hafiz sont désactivées dans les réglages du système."
+    override val openNotificationSettings = "Ouvrir les réglages"
+    override val reminderTitle = "C’est l’heure de réviser"
+    override val reminderBody = "Quelques questions gardent votre mémorisation vivante."
+    override val streakReminderTitle = "Gardez votre série"
+    override val amMarker = "AM"
+    override val pmMarker = "PM"
+    override fun weekdayShort(day: Weekday) = when (day) {
+        Weekday.Monday -> "Lu"
+        Weekday.Tuesday -> "Ma"
+        Weekday.Wednesday -> "Me"
+        Weekday.Thursday -> "Je"
+        Weekday.Friday -> "Ve"
+        Weekday.Saturday -> "Sa"
+        Weekday.Sunday -> "Di"
+    }
+    override fun weekdayName(day: Weekday) = when (day) {
+        Weekday.Monday -> "lundi"
+        Weekday.Tuesday -> "mardi"
+        Weekday.Wednesday -> "mercredi"
+        Weekday.Thursday -> "jeudi"
+        Weekday.Friday -> "vendredi"
+        Weekday.Saturday -> "samedi"
+        Weekday.Sunday -> "dimanche"
+    }
 }

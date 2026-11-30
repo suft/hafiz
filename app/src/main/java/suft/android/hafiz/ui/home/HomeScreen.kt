@@ -288,8 +288,8 @@ private fun HomeHero(
                         stats.forEach { (value, label) -> HeroStat(value, label, Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
-                if (streak > 0 && progress.lastStreakDay != today) {
-                    val remaining = (Progress.STREAK_MIN_ANSWERS - progress.answersToday(today)).coerceAtLeast(1)
+                if (progress.streakAtRisk(today)) {
+                    val remaining = progress.streakAnswersLeft(today)
                     Spacer(Modifier.height(8.dp))
                     Text(strings.streakAtRisk(remaining), style = MaterialTheme.typography.bodySmall)
                 }

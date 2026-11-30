@@ -7,6 +7,7 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
+import suft.android.hafiz.domain.Weekday
 
 /** Every piece of UI text that is not Quran text. Numbers always go through [number]. */
 interface Strings {
@@ -251,6 +252,36 @@ interface Strings {
     fun customLevelOneSurah(styleTitle: String): String
     fun deleteCustomLevelQuestion(name: String): String
     val deleteCustomLevelBody: String
+    val settingsRemindersSection: String
+    val reminderLabel: String
+    val reminderTimeLabel: String
+    val reminderDaysLabel: String
+    val streakReminderLabel: String
+    val streakReminderNote: String
+    val notificationsBlocked: String
+    val openNotificationSettings: String
+    val reminderTitle: String
+    val reminderBody: String
+    val streakReminderTitle: String
+    val amMarker: String
+    val pmMarker: String
+
+    /** Two-letter (or short) day label of a weekday chip; [weekdayName] is what TalkBack reads. */
+    fun weekdayShort(day: Weekday): String
+
+    fun weekdayName(day: Weekday): String
+
+    /** "20:05" / "8:05 PM"; digits through [number]. */
+    fun timeOfDay(minuteOfDay: Int, is24Hour: Boolean): String {
+        val h = minuteOfDay / 60
+        val m = minuteOfDay % 60
+        fun two(n: Int) = (if (n < 10) number(0) else "") + number(n)
+        return if (is24Hour) {
+            "${two(h)}:${two(m)}"
+        } else {
+            "${number((h + 11) % 12 + 1)}:${two(m)} ${if (h < 12) amMarker else pmMarker}"
+        }
+    }
 }
 
 fun stringsFor(language: AppLanguage): Strings = when (language) {

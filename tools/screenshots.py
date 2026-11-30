@@ -520,7 +520,7 @@ def capture_store(lang, label):
 
 
 def capture_settings(lang, label):
-    """The Settings page, scrolled to the bottom so the Quiz card with its delay sliders shows."""
+    """The Settings page, scrolled to the bottom so the Quiz card's delay sliders and the Reminders card show."""
     launch()
     wait_for(label["play"])
     tap(label["settings"])

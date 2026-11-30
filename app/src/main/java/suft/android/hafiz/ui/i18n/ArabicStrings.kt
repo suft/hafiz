@@ -6,6 +6,7 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
+import suft.android.hafiz.domain.Weekday
 
 object ArabicStrings : Strings {
     override val language = AppLanguage.Arabic
@@ -82,7 +83,8 @@ object ArabicStrings : Strings {
             "«${styleTitle(GameStyle.AyahPosition)}»: ${mushafEditionName(MushafEdition.V1)} وهي الافتراضية، أو " +
             "${mushafEditionName(MushafEdition.V2)}. تبدأ بعض الآيات في موضع مختلف في كل طبعة، والنتائج مشتركة بين الطبعتين." +
             " ويمكنك منه أيضًا تغيير حجم خط الآيات في الأسئلة والإجابات." +
-            " ومنه أيضًا تختار المظهر والقارئ، وتحدد هل تُشغَّل التلاوة وتنتقل الأسئلة تلقائيًا، وكم تبقى الإجابة ظاهرة قبل السؤال التالي."
+            " ومنه أيضًا تختار المظهر والقارئ، وتحدد هل تُشغَّل التلاوة وتنتقل الأسئلة تلقائيًا، وكم تبقى الإجابة ظاهرة قبل السؤال التالي." +
+            " ويمكنه أيضًا أن يذكّرك في الوقت والأيام التي تختارها، وأن ينبّهك إذا لم تُكمل أسئلة اليوم لسلسلتك."
     override val guideRevelationSource = "الإجابات وفق مصحف المدينة النبوية كما في quran.com، وقد اختلف العلماء في بعض السور."
     override fun statisticsSummary(percent: Int, total: Int) =
         "دقة إجاباتك ${percent(percent)} في ${questionsCount(total)}"
@@ -304,4 +306,35 @@ object ArabicStrings : Strings {
     override fun customLevelOneSurah(styleTitle: String) = "داخل سورة واحدة: لا تُعرض في $styleTitle."
     override fun deleteCustomLevelQuestion(name: String) = "حذف «$name»؟"
     override val deleteCustomLevelBody = "تُحذف أفضل نتائجها أيضاً، وتبقى الجولات التي لعبتها في السجل."
+    override val settingsRemindersSection = "التذكيرات"
+    override val reminderLabel = "تذكير يومي"
+    override val reminderTimeLabel = "الوقت"
+    override val reminderDaysLabel = "أيام التذكير"
+    override val streakReminderLabel = "تذكير السلسلة"
+    override val streakReminderNote = "يصلك فقط إذا لم تُكمل أسئلة اليوم بعد"
+    override val notificationsBlocked = "الإشعارات متوقفة لحافظ في إعدادات النظام."
+    override val openNotificationSettings = "فتح الإعدادات"
+    override val reminderTitle = "حان وقت المراجعة"
+    override val reminderBody = "بضعة أسئلة تُبقي حفظك حاضرًا."
+    override val streakReminderTitle = "حافظ على سلسلتك"
+    override val amMarker = "ص"
+    override val pmMarker = "م"
+    override fun weekdayShort(day: Weekday) = when (day) {
+        Weekday.Monday -> "إثنين"
+        Weekday.Tuesday -> "ثلاثاء"
+        Weekday.Wednesday -> "أربعاء"
+        Weekday.Thursday -> "خميس"
+        Weekday.Friday -> "جمعة"
+        Weekday.Saturday -> "سبت"
+        Weekday.Sunday -> "أحد"
+    }
+    override fun weekdayName(day: Weekday) = when (day) {
+        Weekday.Monday -> "الإثنين"
+        Weekday.Tuesday -> "الثلاثاء"
+        Weekday.Wednesday -> "الأربعاء"
+        Weekday.Thursday -> "الخميس"
+        Weekday.Friday -> "الجمعة"
+        Weekday.Saturday -> "السبت"
+        Weekday.Sunday -> "الأحد"
+    }
 }

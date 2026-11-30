@@ -6,6 +6,7 @@ import suft.android.hafiz.domain.GameStyle
 import suft.android.hafiz.domain.LevelSection
 import suft.android.hafiz.domain.MushafEdition
 import suft.android.hafiz.domain.ThemeMode
+import suft.android.hafiz.domain.Weekday
 
 object EnglishStrings : Strings {
     override val language = AppLanguage.English
@@ -83,7 +84,8 @@ object EnglishStrings : Strings {
             "${mushafEditionName(MushafEdition.V2)}. Some ayahs start in a different place in each print; " +
             "scores are shared by both." +
             " It also sets the size of the Quran text in questions and answers." +
-            " There you also choose the theme and the reciter, whether recitations play and answers advance by themselves, and how long an answer stays on screen before the next question."
+            " There you also choose the theme and the reciter, whether recitations play and answers advance by themselves, and how long an answer stays on screen before the next question." +
+            " It can also remind you at a time and on days you choose, and tell you when today's questions for your streak are still missing."
     override val guideRevelationSource = "Answers follow the Madinah Mushaf, as on quran.com. Scholars differ on a few surahs."
     override fun statisticsSummary(percent: Int, total: Int) =
         "Accuracy ${percent(percent)} across ${questionsCount(total)}"
@@ -297,4 +299,35 @@ object EnglishStrings : Strings {
     override fun customLevelOneSurah(styleTitle: String) = "Inside one surah: not offered in $styleTitle."
     override fun deleteCustomLevelQuestion(name: String) = "Delete “$name”?"
     override val deleteCustomLevelBody = "Its best scores are deleted too. Rounds already played stay in your history."
+    override val settingsRemindersSection = "Reminders"
+    override val reminderLabel = "Daily reminder"
+    override val reminderTimeLabel = "Time"
+    override val reminderDaysLabel = "Reminder days"
+    override val streakReminderLabel = "Streak reminder"
+    override val streakReminderNote = "Only when today's questions are still missing"
+    override val notificationsBlocked = "Notifications are off for Hafiz in system settings."
+    override val openNotificationSettings = "Open settings"
+    override val reminderTitle = "Time to revise"
+    override val reminderBody = "A few questions keep your memorisation fresh."
+    override val streakReminderTitle = "Keep your streak"
+    override val amMarker = "AM"
+    override val pmMarker = "PM"
+    override fun weekdayShort(day: Weekday) = when (day) {
+        Weekday.Monday -> "Mo"
+        Weekday.Tuesday -> "Tu"
+        Weekday.Wednesday -> "We"
+        Weekday.Thursday -> "Th"
+        Weekday.Friday -> "Fr"
+        Weekday.Saturday -> "Sa"
+        Weekday.Sunday -> "Su"
+    }
+    override fun weekdayName(day: Weekday) = when (day) {
+        Weekday.Monday -> "Monday"
+        Weekday.Tuesday -> "Tuesday"
+        Weekday.Wednesday -> "Wednesday"
+        Weekday.Thursday -> "Thursday"
+        Weekday.Friday -> "Friday"
+        Weekday.Saturday -> "Saturday"
+        Weekday.Sunday -> "Sunday"
+    }
 }

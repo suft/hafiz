@@ -17,11 +17,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import suft.android.hafiz.audio.AudioCache
@@ -34,6 +36,8 @@ import suft.android.hafiz.domain.MushafLayout
 import suft.android.hafiz.domain.Mutashabihat
 import suft.android.hafiz.domain.Quran
 import suft.android.hafiz.domain.QuranXmlParser
+import suft.android.hafiz.reminders.ReminderScheduler
+import suft.android.hafiz.reminders.ReminderSettings
 
 class HafizApp : Application() {
     lateinit var container: AppContainer
@@ -146,9 +150,15 @@ class AppContainer(
 
     val audioCache: AudioCache by lazy { AudioCache(appContext) }
 
+    val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
+
     init {
         // The cache opens a database and scans its directory; do that off the main thread, before the quiz needs it.
         appScope.launch(Dispatchers.IO) { audioCache }
+        // Arms the reminder alarms on every process start (a boot or an update starts the process) and on every change.
+        appScope.launch {
+            progress.progress.map(ReminderSettings::of).distinctUntilChanged().collect { reminderScheduler.apply(it) }
+        }
     }
 
     companion object {

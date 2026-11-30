@@ -18,9 +18,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import suft.android.hafiz.HafizApp
 
+// The real application: the time-zone broadcast also reaches the manifest's reminder receiver, which needs its container.
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+@Config(application = HafizApp::class)
 class TodayTest {
 
     @get:Rule val rule = createComposeRule()
