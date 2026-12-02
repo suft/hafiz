@@ -1,0 +1,44 @@
+{% assign t = site.data.i18n[page.lang] -%}
+{% if page.lang == 'ar' %}{% assign other = 'en' %}{% else %}{% assign other = 'ar' %}{% endif -%}
+<!DOCTYPE html>
+<html lang="{{ page.lang }}" dir="{% if page.lang == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }}</title>
+  <meta name="description" content="{{ page.description }}">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0F6B45" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111312" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ '/assets/img/feature-graphic.png' | absolute_url }}">
+  <link rel="icon" type="image/png" href="{{ '/assets/img/icon.png' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  {% if page.alternate %}<link rel="alternate" hreflang="{{ other }}" href="{{ page.alternate | absolute_url }}">{% endif %}
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="{{ page.home | relative_url }}"><img src="{{ '/assets/img/icon.png' | relative_url }}" width="36" height="36" alt=""><span>{{ t.brand }}</span></a>
+  <nav>
+    <a href="{{ page.home | relative_url }}#features">{{ t.nav.features }}</a>
+    <a href="{{ page.home | relative_url }}#screenshots">{{ t.nav.screenshots }}</a>
+    <a href="{{ '/privacy-policy.html' | relative_url }}">{{ t.nav.privacy }}</a>
+    {% if page.alternate %}<a href="{{ page.alternate | relative_url }}" lang="{{ other }}" hreflang="{{ other }}">{{ t.nav.language }}</a>{% endif %}
+  </nav>
+</div></header>
+<main>
+{{ content }}
+</main>
+<footer class="site-footer"><div class="wrap">
+  <nav>
+    <a href="{{ '/privacy-policy.html' | relative_url }}">{{ t.footer.privacy }}</a>
+    <a href="https://github.com/suft/hafiz">{% include icon-github.svg %}{{ t.footer.source }}</a>
+    <a href="https://github.com/suft/hafiz/blob/main/LICENSE">{{ t.footer.licence }}</a>
+  </nav>
+  <p>{{ t.credits }}</p>
+</div></footer>
+</body>
+</html>

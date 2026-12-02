@@ -1,0 +1,6 @@
+---
+layout: default
+---
+<nav class="lang-toggle" aria-label="Language / اللغة"><a href="#en" lang="en">English</a><a href="#ar" lang="ar">العربية</a></nav>
+<article class="policy">{% include icon-shield.svg %}{{ content }}</article>
+<script>if (!location.hash && /^ar\b/i.test(navigator.language)) location.replace('#ar');</script>

@@ -1,0 +1,8 @@
+title: Hafiz
+url: https://suft.github.io
+baseurl: /hafiz
+lang: en
+markdown: kramdown
+kramdown:
+  input: GFM
+  auto_ids: false

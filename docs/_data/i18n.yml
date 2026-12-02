@@ -1,0 +1,99 @@
+# All text of the landing pages and the shared header/footer. Wording comes from fastlane/metadata/android/{en-US,ar}
+# (short_description.txt, full_description.txt) and the store taglines in
+# app/src/androidTest/java/suft/android/hafiz/screenshots/Taglines.kt; keep them in sync.
+en:
+  brand: Hafiz
+  description: "Test your Quran memorization: name the surah, the next ayah or its mushaf place"
+  intro: "Hafiz is a quiz that tests how well you have memorized the Holy Quran. Read or listen to an ayah, then answer."
+  play: Get it on Google Play
+  apk: Download the APK
+  cta_note: Android 7.0 or later · Free · No ads, no account, no tracking
+  nav: {features: Features, screenshots: Screenshots, privacy: Privacy, home: Home, language: العربية}
+  screenshots_heading: Screenshots
+  screenshots:
+    - Review the Quran you have memorized
+    - Name the surah of every ayah
+    - "Right page or left? Place each ayah in the mushaf"
+    - See which surahs need more review
+    - Continue with the next ayah
+    - Tell look-alike ayahs apart
+    - Quick games for a spare moment
+    - Tap the surahs in mushaf order
+  sections:
+    - heading: Three question styles
+      cards:
+        - {title: Guess the Surah, text: "Read or hear an ayah and pick the surah it comes from (20 levels)."}
+        - {title: Next Ayah, text: "Pick the ayah that follows the one shown (25 levels)."}
+        - {title: "Where's the Ayah?", text: "Pick where the ayah starts in the open Madinah mushaf (1405H or 1421H print, your choice in Settings): the right or left page (25 levels)."}
+    - heading: Game modes
+      cards:
+        - {title: Regular, text: "Fixed-length rounds. Reach the mastery score to master each level."}
+        - {title: Survival, text: "Endless questions; the first mistake ends the game."}
+        - {title: Mutashabihat, text: "Questions from the whole Quran whose wrong options are look-alike ayahs and surahs; three mistakes end the game."}
+        - {title: Makki or Madani, text: "Say where each of five surahs was revealed."}
+        - {title: Surah order, text: "Put four surahs in mushaf order, five times over."}
+      note: "Levels run from the short surahs of Juz' 'Amma to the whole Quran. Wrong options are chosen to resemble the right answer, so you have to know the text, not guess from length or style. You can also build custom levels from the surahs or juz' you choose."
+    - heading: Listen while you play
+      bullets:
+        - "26 reciters, including Mishary Alafasy, Abdul Basit, Al-Husary, Al-Minshawi, Saad Al-Ghamdi and Maher Al-Muaiqly."
+        - "Recitations are cached on your phone, so ayahs you have heard replay without internet until the cache is cleared."
+    - heading: Track your progress
+      bullets:
+        - "Accuracy overall and per style, a map of all 114 surahs, and the surahs that need review."
+        - "Practise a single weak surah with one tap."
+        - "Day streaks, score trends and your recent rounds."
+    - heading: Also
+      bullets:
+        - "Interface in Arabic, English, Spanish, Portuguese, French, Italian and German; the Quran text is always Arabic, set in the Amiri Quran font."
+        - "Dark theme."
+        - "No ads, no account, no tracking."
+  credits: "Quran text: Tanzil Project (tanzil.net), unmodified; answer options hide the sajdah sign ۩. Recitations: everyayah.com. Mutashabihat data: Aswaatul Qurraa. Mushaf positions: quran.com."
+  footer: {privacy: Privacy policy, source: Source code, licence: MIT licence}
+ar:
+  brand: حافظ
+  description: "اختبر حفظك للقرآن الكريم: اعرف السورة والآية التالية وموضع الآية في المصحف"
+  intro: "حافظ مسابقة تختبر حفظك للقرآن الكريم: اقرأ الآية أو استمع إليها، ثم أجب."
+  play: احصل عليه من Google Play
+  apk: نزّل ملف APK
+  cta_note: أندرويد ٧٫٠ أو أحدث · مجاني · بلا إعلانات، وبلا حساب، وبلا تتبع
+  nav: {features: الميزات, screenshots: لقطات الشاشة, privacy: الخصوصية, home: الرئيسية, language: English}
+  screenshots_heading: لقطات الشاشة
+  screenshots:
+    - راجع ما حفظته من القرآن الكريم
+    - اعرف سورة كل آية
+    - "الصفحة اليمنى أم اليسرى؟ حدّد موضع الآية في المصحف"
+    - اعرف السور التي تحتاج إلى مراجعة
+    - أكمل بالآية التالية
+    - ميّز بين الآيات المتشابهة
+    - ألعاب سريعة لأي وقت
+    - رتّب السور كما في المصحف
+  sections:
+    - heading: ثلاثة أنواع من الأسئلة
+      cards:
+        - {title: آية وسورة, text: "اقرأ الآية أو استمع إليها واختر السورة التي وردت فيها (٢٠ مرحلة)."}
+        - {title: آيات, text: "اختر الآية التي تلي الآية المعروضة (٢٥ مرحلة)."}
+        - {title: "أين الآية؟", text: "اختر موضع بداية الآية في مصحف المدينة المفتوح (طبعة ١٤٠٥هـ أو ١٤٢١هـ بحسب اختيارك في الإعدادات): الصفحة اليمنى أو اليسرى (٢٥ مرحلة)."}
+    - heading: أوضاع اللعب
+      cards:
+        - {title: عادي, text: "جولات محددة الأسئلة، أتقن كل مرحلة ببلوغ درجة الإتقان."}
+        - {title: البقاء, text: "أسئلة بلا نهاية، وأول خطأ ينهي اللعبة."}
+        - {title: المتشابهات, text: "أسئلة من القرآن كله خياراتها الخاطئة آيات وسور متشابهة، وثلاثة أخطاء تنهي اللعبة."}
+        - {title: مكية أم مدنية, text: "حدّد مكان نزول خمس سور."}
+        - {title: ترتيب السور, text: "رتّب أربع سور حسب ترتيب المصحف في كل جولة من خمس جولات."}
+      note: "تمتد المراحل من قصار السور في جزء عمّ حتى القرآن كله. تُختار الخيارات الخاطئة لتشبه الإجابة الصحيحة، فلا يكفي التخمين من طول الآية أو أسلوبها. ويمكنك أيضًا إنشاء مراحل مخصّصة من السور أو الأجزاء التي تختارها."
+    - heading: استمع وأنت تلعب
+      bullets:
+        - "٢٦ قارئًا، منهم مشاري العفاسي وعبد الباسط والحصري والمنشاوي وسعد الغامدي وماهر المعيقلي."
+        - "تُحفظ التلاوات على جهازك، فتعيد الاستماع إلى الآيات التي سمعتها دون إنترنت ما لم تُمسح الذاكرة المؤقتة."
+    - heading: تابع تقدّمك
+      bullets:
+        - "دقة إجاباتك إجمالًا ولكل نوع من الأسئلة، وخريطة لسور القرآن الـ١١٤، والسور التي تحتاج إلى مراجعة."
+        - "راجع سورة واحدة بلمسة."
+        - "أيام المواظبة، وتطور نتائجك، وآخر جولاتك."
+    - heading: وأيضًا
+      bullets:
+        - "واجهة بالعربية والإنجليزية والإسبانية والبرتغالية والفرنسية والإيطالية والألمانية، ونص القرآن عربي دائمًا بخط أميري قرآن."
+        - "الوضع الليلي."
+        - "بلا إعلانات، وبلا حساب، وبلا تتبع."
+  credits: "نص القرآن: مشروع تنزيل (tanzil.net) دون أي تعديل. التلاوات: everyayah.com. بيانات المتشابهات: أصوات القرّاء. مواضع الآيات في المصحف: quran.com."
+  footer: {privacy: سياسة الخصوصية, source: الشيفرة المصدرية, licence: رخصة MIT}

@@ -1,12 +1,25 @@
 ---
+layout: policy
+lang: en
+home: /
 title: Hafiz privacy policy
+description: "Hafiz keeps your scores and settings on your device. No account, no ads, no analytics, no tracking."
 ---
+
+<div id="en" lang="en" markdown="1">
 
 # Hafiz privacy policy
 
 Effective 23 November 2026
+{: .meta}
 
 Hafiz (`suft.android.hafiz`) is a Quran memorisation quiz for Android, developed by Sufien Tout.
+
+- No account
+- No ads
+- No analytics
+- No tracking
+{: .highlights}
 
 ## Data on your device
 Your scores, statistics, answer history and settings (language, theme, reciter, auto-play, reminders) are stored only on your device. The developer does not receive them. If Android backup is turned on in your system settings, Android may include them in your device backup to your Google account; that backup is handled by Android and Google under [Google's privacy policy](https://policies.google.com/privacy). Clearing the app's storage or uninstalling it deletes them from the device.
@@ -27,17 +40,24 @@ Hafiz is not directed at children under 13 and collects no personal information 
 Changes to this policy are published at this address with a new effective date.
 
 ## Contact
-sufientout@gmail.com
+[sufientout@gmail.com](mailto:sufientout@gmail.com)
 
----
+</div>
 
-<div dir="rtl" lang="ar" markdown="1">
+<div id="ar" dir="rtl" lang="ar" markdown="1">
 
 # سياسة الخصوصية لتطبيق حافظ
 
 تاريخ السريان: ٢٣ نوفمبر ٢٠٢٦
+{: .meta}
 
 حافظ (`suft.android.hafiz`) مسابقة لاختبار حفظ القرآن الكريم على أندرويد، من تطوير سفيان طوط.
+
+- بلا حساب
+- بلا إعلانات
+- بلا أدوات تحليل
+- بلا تتبع
+{: .highlights}
 
 ## البيانات على جهازك
 تُحفظ نتائجك وإحصائياتك وسجل إجاباتك وإعداداتك (اللغة والقارئ والتشغيل التلقائي والتذكيرات) على جهازك فقط، ولا يتلقاها المطوّر. إذا كان النسخ الاحتياطي مفعّلًا في إعدادات النظام، فقد يضمّها أندرويد إلى النسخة الاحتياطية لجهازك في حسابك على Google، ويتولى أندرويد وGoogle هذه النسخة وفق [سياسة الخصوصية لدى Google](https://policies.google.com/privacy). ومسح بيانات التطبيق أو إلغاء تثبيته يحذفها من الجهاز.
@@ -58,6 +78,6 @@ sufientout@gmail.com
 تُنشر أي تغييرات على هذه السياسة في هذا العنوان مع تاريخ سريان جديد.
 
 ## التواصل
-sufientout@gmail.com
+[sufientout@gmail.com](mailto:sufientout@gmail.com)
 
 </div>

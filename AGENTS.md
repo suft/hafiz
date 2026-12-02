@@ -16,12 +16,13 @@ Run every command from the repo root.
 | `mise run mutashabihat` / `mise run mushaf-layout` / `mise run icons` | Regenerate the generated assets (python3, network) |
 | `mise run lint` | Android lint only |
 | `mise run coverage` | Tests with JaCoCo; HTML report, no gate in CI |
+| `mise run pages` | Build the GitHub Pages site locally into `_preview/hafiz/` (podman) |
 | `mise run reciters` | Check every reciter's ayah files on everyayah.com (python3, network) |
 | `mise run install` / `run` / `logcat` | Install the debug APK via adb, launch it, follow its logs |
 | `mise run keystore` / `release` / `bundle` / `play-upload` / `play-metadata` / `store-graphics` | Release signing, bundles and the Play listing; read README → Build it first |
 | `mise run screenshots` | Regenerate every screenshot: `screenshots-extra` (JVM, Roborazzi, all 7 languages, one shot per settings card) then `screenshots-play` (headless emulator from a snapshot, KVM, instrumented test in `app/src/androidTest`; 8 framed shots in all 7 locales). Counts, locales and output folders are in the task descriptions in `mise.toml` |
 
-CI: `build.yml` runs test, lint, the debug build and the release bundle; `release.yml` publishes a signed GitHub Release for each `v*` tag; `reciters.yml` runs `mise run reciters` weekly.
+CI: `build.yml` runs test, lint, the debug build and the release bundle; `release.yml` publishes a signed GitHub Release for each `v*` tag; `reciters.yml` runs `mise run reciters` weekly; `pages.yml` deploys `docs/` to GitHub Pages.
 
 ## Layout
 

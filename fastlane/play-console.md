@@ -8,7 +8,7 @@ Everything the Play Console asks for that fastlane metadata (`metadata/android/*
 - [ ] Give gplay credentials: `gplay auth login --service-account <key.json>` (a Play Console service account with release and store-listing permissions) or `GPLAY_SERVICE_ACCOUNT=<path or JSON>`. Never commit the key.
 - [ ] Review the pairs in `tools/mutashabihat_supplement.txt`.
 - [ ] Push the repo to `github.com/suft/hafiz`: `git remote add origin git@github.com:suft/hafiz.git && git push -u origin main`.
-- [ ] Enable Pages: Settings → Pages → Deploy from a branch → `main` / `/docs`.
+- [ ] Enable Pages: Settings → Pages → Build and deployment → Source: **GitHub Actions** (the `pages` workflow builds `docs/` with the store screenshots).
 - [ ] Check that `https://suft.github.io/hafiz/privacy-policy.html` loads.
 - [ ] On the day you submit for review, set the effective date at the top of `docs/privacy-policy.md` in both languages (`Effective <d Month yyyy>` and `تاريخ السريان: <same date in Arabic-Indic digits and Arabic month name>`) to the day Pages serves it, then push.
 - [ ] Add repository secrets (Settings → Secrets and variables → Actions): `HAFIZ_KEYSTORE_BASE64` (output of `base64 -w0 release.jks`), `HAFIZ_KEYSTORE_PASSWORD`, `HAFIZ_KEY_ALIAS` (`hafiz`), `HAFIZ_KEY_PASSWORD`.

@@ -1,0 +1,42 @@
+---
+layout: default
+---
+{% assign t = site.data.i18n[page.lang] -%}
+<section class="hero wrap">
+  <img src="{{ '/assets/img/icon.png' | relative_url }}" width="112" height="112" alt="">
+  <h1>{{ t.brand }}</h1>
+  <p class="tagline">{{ t.description }}</p>
+  <p class="intro">{{ t.intro }}</p>
+  <div class="cta">
+    <a class="button primary" href="https://play.google.com/store/apps/details?id=suft.android.hafiz&amp;hl={{ page.lang }}">{% include icon-play.svg %}<span>{{ t.play }}</span></a>
+    <a class="button" href="https://github.com/suft/hafiz/releases/latest">{% include icon-download.svg %}<span>{{ t.apk }}</span></a>
+  </div>
+  <p class="note">{{ t.cta_note }}</p>
+</section>
+<section id="screenshots" class="wrap">
+  <h2>{{ t.screenshots_heading }}</h2>
+  <div class="gallery" role="region" tabindex="0" aria-label="{{ t.screenshots_heading }}">
+    {% for alt in t.screenshots -%}
+    <figure><img src="{{ '/assets/screenshots/' | append: page.screenshots | append: '/' | append: forloop.index | append: '.png' | relative_url }}" width="1080" height="1920" loading="lazy" alt="{{ alt }}"></figure>
+    {% endfor -%}
+  </div>
+</section>
+<section id="features" class="wrap">
+  {% for s in t.sections -%}
+  <h2>{{ s.heading }}</h2>
+  {% if s.cards -%}
+  <div class="cards">
+    {% for c in s.cards -%}
+    <article class="card"><h3>{{ c.title }}</h3><p>{{ c.text }}</p></article>
+    {% endfor -%}
+  </div>
+  {% endif -%}
+  {% if s.bullets -%}
+  <ul class="checks">
+    {% for b in s.bullets %}<li>{{ b }}</li>
+    {% endfor -%}
+  </ul>
+  {% endif -%}
+  {% if s.note %}<p class="note-text">{{ s.note }}</p>{% endif %}
+  {% endfor -%}
+</section>

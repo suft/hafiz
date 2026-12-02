@@ -38,3 +38,8 @@ google-services.json
 # Local audit report (AUDIT.md + audit/)
 /AUDIT.md
 /audit/
+
+# GitHub Pages build (tools/pages.sh, mise run pages)
+/_pages/
+/_site/
+/_preview/

@@ -222,6 +222,21 @@ run = "./gradlew :app:assembleDebugAndroidTest && python3 tools/screenshots.py"
 description = "Regenerate every screenshot: the extras on the JVM (screenshots-extra), then the Play shots on an emulator (screenshots-play)"
 run = ["mise run screenshots-extra", "mise run screenshots-play"]
 
+[tasks.pages]
+description = "Build the GitHub Pages site (docs/, the en-US and ar Play screenshots, icon and web fonts) into _preview/hafiz/ with GitHub's Jekyll image (podman); preview with: python3 -m http.server -d _preview 4000, then open http://localhost:4000/hafiz/"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+command -v podman > /dev/null || { echo "podman is required" >&2; exit 1; }
+bash tools/pages.sh _pages
+rm -rf _preview && mkdir -p _preview
+podman run --rm -v "$PWD:/github/workspace:Z" \
+  -e GITHUB_WORKSPACE=/github/workspace -e INPUT_SOURCE=_pages -e INPUT_DESTINATION=_preview/hafiz \
+  -e INPUT_VERBOSE=false -e PAGES_REPO_NWO=suft/hafiz \
+  ghcr.io/actions/jekyll-build-pages:v1.0.13
+echo "✓ _preview/hafiz/ (python3 -m http.server -d _preview 4000 → http://localhost:4000/hafiz/)"
+'''
+
 [tasks.test]
 description = "Run JVM unit tests (question generator, levels, stats, progress) and the Robolectric UI tests"
 alias = "t"

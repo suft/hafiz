@@ -91,6 +91,7 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `mutashabihat` | Regenerate `assets/mutashabihat.txt` from Aswaatul Qurraa (python3) and merge the supplement |
 | `mushaf-layout` | Regenerate `assets/mushaf_layout_v1.txt` and `mushaf_layout_v2.txt` (the page and line of every ayah in the 1405H and 1421H Madinah mushaf prints) from quran.com (python3) |
 | `icons` | Regenerate the Phosphor and Hugeicons vector drawables in `res/drawable/` from pinned Iconify packages (python3) |
+| `pages` | Build the GitHub Pages site (landing pages in English and Arabic, privacy policy) into `_preview/hafiz/` with GitHub's Jekyll image (podman); preview with `python3 -m http.server -d _preview 4000` and open `http://localhost:4000/hafiz/` |
 | `reciters` | Check that every reciter has all 6236 ayah files on everyayah.com (python3) |
 | `test` (`t`) | JVM unit tests (quiz logic, progress, stats) and Robolectric UI tests |
 | `coverage` | The same tests with JaCoCo: line and branch coverage, HTML report in `app/build/reports/jacoco/jacocoDebugUnitTestReport/html/index.html` (no gate in CI) |
@@ -131,8 +132,9 @@ tools/check_reciters.py          checks every reciter's files on everyayah.com (
 tools/mushaf_layout.py           regenerates assets/mushaf_layout_v1.txt and mushaf_layout_v2.txt from the quran.com API (python3)
 tools/icons.py                   regenerates res/drawable/ph_*.xml and hi_*.xml from the pinned Iconify packages (python3)
 tools/screenshots.py             boots the emulator from a snapshot and runs the instrumented screenshot test per language (mise run screenshots-play)
+tools/pages.sh                   assembles docs/, the en-US and ar Play screenshots, the icon and the web fonts into one folder for Jekyll (mise run pages, pages.yml)
 .gplay/config.json               pins the Play package (suft.android.hafiz) for gplay
-docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
+docs/                            GitHub Pages site (Jekyll): landing page (en, ar) and privacy-policy.md; built with the store screenshots and fonts by tools/pages.sh and .github/workflows/pages.yml (https://suft.github.io/hafiz/)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
 app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, SurahOrderQuizTest, StatsTest, ProgressTest, ProgressStoreTest, ReminderRulesTest, StringsTest, StringsContractTest, RecitersTest, PlaybackStatusTest, BundledLicenceTest)
                                  and Robolectric UI tests (AppContainerTest, RecitationPlayerTest, ReminderSchedulerTest, ReminderNotifierTest, HafizRootTest, HomeScreenTest, QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, OverviewTabTest, SurahsTabTest, ActivityTabTest, StatsScreenTest, LevelsScreenTest, CustomLevelScreenTest, SettingsScreenTest, TodayTest); all run in `mise run test`
