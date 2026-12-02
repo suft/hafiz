@@ -225,7 +225,7 @@ description = "Regenerate every screenshot: the extras on the JVM (screenshots-e
 run = ["mise run screenshots-extra", "mise run screenshots-play"]
 
 [tasks.video]
-description = "Render the narrated preview videos (1920x1080 landscape and 1080x1920 vertical, English) into dist/video/: records the app on the headless emulator (as screenshots-play), writes the narration with Claude Code (claude -p, signed in), voices it with the narrator voice set in tools/video/voice.toml, renders the frames in headless Chromium and encodes with ffmpeg. Needs KVM, ffmpeg and network on the first run (models, Chromium, recitation)"
+description = "Render the narrated preview videos (1920x1080 landscape and 1080x1920 vertical, English) into dist/video/: records the app on the headless emulator (as screenshots-play), writes the narration with Claude Code (claude -p, signed in), voices it with the narrator voice set in tools/video/voice.toml (--voice also takes el-<name>-<n>-arabic|ipa ElevenLabs candidates: eleven_v4, need ELEVENLABS_API_KEY and network), renders the frames in headless Chromium and encodes with ffmpeg. Needs KVM, ffmpeg and network on the first run (models, Chromium, recitation)"
 depends = ["build"]
 usage = '''
 flag "--format <format>" help="Comma-separated: landscape, vertical" default="landscape,vertical"
@@ -250,7 +250,7 @@ uv run --project tools/video python tools/video/video.py "${args[@]}"
 '''
 
 [tasks.video-voices]
-description = "Audition the narrator voices of the preview videos: renders one test paragraph with every candidate (tools/video/voice.py) into dist/video/voices/ and times it. Network on the first run (models)"
+description = "Audition the narrator voices of the preview videos: renders one test paragraph with every candidate (tools/video/voice.py) into dist/video/voices/ and times it. --only also takes el-<name>-<n>-arabic|ipa ElevenLabs candidates (eleven_v4; need ELEVENLABS_API_KEY and network; their clips are cached, so a repeat costs no credits). Network on the first run (models)"
 usage = '''
 flag "--only <ids>" help="Comma-separated candidate ids (default: every candidate)"
 flag "--device <device>" help="cpu or rocm" default="cpu"
@@ -261,6 +261,21 @@ set -euo pipefail
 args=(--device "${usage_device:-cpu}")
 [ -n "${usage_only:-}" ] && args+=(--only "$usage_only")
 uv run --project tools/video python tools/video/voices.py "${args[@]}"
+'''
+
+[tasks.video-design]
+description = "Design ElevenLabs narrator voices with the Voice Design API (paid plans only; needs ELEVENLABS_API_KEY with Voice Generation and Voices permissions): three previews per description in tools/video/voice.py DESIGNS into dist/video/designs/; --keep <name>-<n> saves one to the account (one custom voice slot) and adds it to tools/video/voice.toml as the candidates el-<name>-<n>-arabic and el-<name>-<n>-ipa"
+usage = '''
+flag "--only <names>" help="Comma-separated design names (default: every design)"
+flag "--keep <ids>" help="Comma-separated <name>-<n> previews to keep"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+args=()
+[ -n "${usage_only:-}" ] && args+=(--only "$usage_only")
+[ -n "${usage_keep:-}" ] && args+=(--keep "$usage_keep")
+uv run --project tools/video python tools/video/design.py "${args[@]}"
 '''
 
 [tasks.pages]

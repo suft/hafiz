@@ -44,6 +44,8 @@ def make(fmt, new_script, flows, candidate, device):
     out = DIST / f"Hafiz-{fmt}.mp4"
     render(manifest, out_dir / "mix.wav", out)
     print(f"✓ {out.relative_to(ROOT)} ({manifest['duration']:.1f} s)")
+    if narrator.credit:
+        print(f"  ElevenLabs free plan: published titles must include {narrator.credit}")
 
 
 def main():

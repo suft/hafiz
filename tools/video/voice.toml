@@ -2,3 +2,10 @@
 # (mise run video-voices renders them all for comparison) and the device its engine runs on (cpu or rocm).
 candidate = "voxcpm-design-arabic"
 device = "cpu"
+
+# ElevenLabs narrator voices (eleven_v4): name = voice id. Each becomes the candidates el-<name>-arabic and
+# el-<name>-ipa. Add premade voices by hand (the free plan can use them through the API); `mise run video-design --keep
+# <name>-<n>` adds designed voices (Voice Design API, paid plans only). ELEVENLABS_API_KEY needs the Text to Speech
+# permission. Keep this table last: video-design appends to it.
+[elevenlabs.voices]
+"brian" = "nPczCjzI2devNBz1zQrb"

@@ -19,10 +19,6 @@ import voice  # noqa: E402
 
 ROOT = voice.ROOT
 OUT = ROOT / "dist" / "video" / "voices"
-AUDITION = ("Hafiz helps you revise what you have memorised of the Quran. Each question shows an ayah, and you choose "
-            "the surah it comes from. In Where's the Ayah, you say whether it starts on the right or the left page of "
-            "the Madinah mushaf. Mutashabihat mode tests ayahs that look alike, and a quick game asks whether a surah "
-            "is Makki or Madani.")
 
 
 def main():
@@ -41,13 +37,14 @@ def main():
     rows, failed = [], []
     for i in ids:
         work = ROOT / "build" / "video" / "voices" / f"{i}-{args.device}"
-        shutil.rmtree(work, ignore_errors=True)
+        if voice.CANDIDATES[i]["engine"] == "voxcpm":  # fair timings; ElevenLabs clips stay cached (they cost credits)
+            shutil.rmtree(work, ignore_errors=True)
         try:
             narrator = voice.Narrator(i, args.device, work)
             started = time.monotonic()
-            narrator.prepare([AUDITION])
+            narrator.prepare([voice.AUDITION])
             wall = time.monotonic() - started
-            audio = narrator.audio(AUDITION)
+            audio = narrator.audio(voice.AUDITION)
         except (SystemExit, Exception) as e:  # noqa: BLE001  one failing candidate must not stop the audition
             print(f"{i}: FAILED: {e}")
             failed.append(i)

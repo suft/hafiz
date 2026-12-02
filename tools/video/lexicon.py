@@ -13,13 +13,16 @@ _LOOKUP = {k.lower(): v for k, v in TERMS.items()}
 
 
 def render(text, mode):
-    """`text` with every term spoken as `mode` says: "say" (respelling) or "arabic" (Arabic script)."""
+    """`text` with every term spoken as `mode` says: "say" (respelling), "arabic" (Arabic script) or "ipa" (IPA
+    wrapped as "/…/", for Eleven v4)."""
     def one(m):
         term, possessive = _LOOKUP[m.group(1).lower()], m.group(2)
         if mode == "say":
             return term["say"] + (possessive or "")
         if mode == "arabic":
             return term["ar"]
+        if mode == "ipa":
+            return '"/' + term["ipa"] + '/"' + (possessive or "")
         raise ValueError(f"unknown pronunciation mode {mode!r}")
 
     return _TERM.sub(one, text)

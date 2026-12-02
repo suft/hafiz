@@ -211,7 +211,8 @@ def build(fmt, script, flows, recitation, narrator, out_dir):
     manifest = {
         "format": fmt, "width": width, "height": height, "fps": FPS, "duration": round(duration, 3),
         "appName": app_name, "title": script["title"], "url": URL,
-        "disclosure": DISCLOSURE, "icon": (meta / "images" / "icon.png").as_uri(),
+        "disclosure": DISCLOSURE + (f" · {narrator.credit}" if narrator.credit else ""),
+        "icon": (meta / "images" / "icon.png").as_uri(),
         "scenes": out_scenes, "captions": captions,
     }
     return manifest, mix

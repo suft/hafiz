@@ -1,49 +1,61 @@
-# How the narrator says each Arabic or Islamic term; captions keep the normal spelling. `say` is a respelling for voices that read English, `ar` is the Arabic spelling, with its vowel marks (without them the voice garbles the word), for voices that also read Arabic.
+# How the narrator says each Arabic or Islamic term; captions keep the normal spelling. `say` is a respelling for voices that read English, `ar` is the Arabic spelling, with its vowel marks (without them the voice garbles the word), for voices that also read Arabic. `ipa` is IPA for Eleven v4, which reads it wrapped as "/…/".
 
 [Quran]
 say = "Qur-aan"
 ar = "قُرْآن"
+ipa = "qurˈʔaːn"
 
 [surah]
 say = "Soo-rah"
 ar = "سُورَة"
+ipa = "ˈsuːra"
 
 [surahs]
 say = "Soo-rahs"
 ar = "سُوَر"
+ipa = "ˈsuːraz"
 
 [ayah]
 say = "Aa-yah"
 ar = "آيَة"
+ipa = "ˈʔaːja"
 
 [ayahs]
 say = "Aa-yahs"
 ar = "آيَات"
+ipa = "ˈʔaːjaz"
 
 [Hafiz]
 say = "Haa-fiz"
 ar = "حَافِظ"
+ipa = "ˈħaːfiðˤ"
 
 [mushaf]
 say = "Mus-haf"
 ar = "مُصْحَف"
+ipa = "ˈmusˤħaf"
 
 [Madinah]
 say = "Ma-dee-nah"
 ar = "مَدِينَة"
+ipa = "maˈdiːna"
 
 [Makkah]
 say = "Mak-kah"
 ar = "مَكَّة"
+ipa = "ˈmakka"
 
 [Makki]
 say = "Mak-kee"
 ar = "مَكِّي"
+ipa = "ˈmakkiː"
 
 [Madani]
 say = "Ma-da-nee"
 ar = "مَدَنِي"
+ipa = "ˈmadaniː"
 
 [Mutashabihat]
 say = "Mu-ta-shaa-bi-haat"
 ar = "مُتَشَابِهَات"
+ipa = "mutaʃaːbiˈhaːt"
