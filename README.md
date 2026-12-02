@@ -84,7 +84,9 @@ Install on a phone with USB debugging enabled: `mise run run` (installs and laun
 | `play-upload [track]` | Build the release `.aab` and upload it to a Play track (default `internal`) with `changelogs/<versionCode>.txt` as release notes; `--dry-run` checks it without publishing (needs [gplay](https://gplay.sh) credentials) |
 | `play-metadata` | Validate the store listing and graphics in `fastlane/metadata/android` and diff them against Play; `--confirm` publishes them (needs gplay credentials) |
 | `store-graphics` | Play Store icon and feature graphic → `fastlane/metadata/android/{en-US,ar}/images/` (ImageMagick 7) |
-| `screenshots` | Screenshots (8 Arabic and 8 English for Play, 7 extras in each of the 7 languages; 1080×1920) on a headless emulator: 8 per locale (menu, questions, statistics, game modes, Surah order round) → `fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/` (uploaded to Play), plus 7 extras per language (load screen, credits, settings, how to play, levels, Makki or Madani, Survival result) → `fastlane/screenshots-extra/{ar,en-US,de-DE,es-ES,fr-FR,it-IT,pt-BR}/` (not uploaded) (python3, KVM; first run downloads the emulator) |
+| `screenshots` | Regenerate every screenshot: `screenshots-extra`, then `screenshots-play` |
+| `screenshots-play` | The 8 Play screenshots per locale (1080×1920, each with a localized tagline above the screen; menu, questions, statistics, game modes, Surah order round) in all 7 locales → `fastlane/metadata/android/<locale>/images/phoneScreenshots/` (uploaded to Play). An instrumented test drives the app on a headless emulator that boots from a saved snapshot (python3, KVM; the first run downloads the emulator and saves the snapshot) |
+| `screenshots-extra` | Extras in all 7 languages (load screen, credits, one shot per settings card, how to play, levels, Makki or Madani, Survival result) rendered on the JVM with Roborazzi → `fastlane/screenshots-extra/<locale>/` (not uploaded; no emulator) |
 | `keystore` | Create `release.jks` + `keystore.properties` for release signing |
 | `mutashabihat` | Regenerate `assets/mutashabihat.txt` from Aswaatul Qurraa (python3) and merge the supplement |
 | `mushaf-layout` | Regenerate `assets/mushaf_layout_v1.txt` and `mushaf_layout_v2.txt` (the page and line of every ayah in the 1405H and 1421H Madinah mushaf prints) from quran.com (python3) |
@@ -128,18 +130,20 @@ tools/mutashabihat_supplement.txt  hand-curated pairs for the surahs the source 
 tools/check_reciters.py          checks every reciter's files on everyayah.com (also .github/workflows/reciters.yml)
 tools/mushaf_layout.py           regenerates assets/mushaf_layout_v1.txt and mushaf_layout_v2.txt from the quran.com API (python3)
 tools/icons.py                   regenerates res/drawable/ph_*.xml and hi_*.xml from the pinned Iconify packages (python3)
-tools/screenshots.py             captures the Play/README screenshots on an emulator (mise run screenshots)
+tools/screenshots.py             boots the emulator from a snapshot and runs the instrumented screenshot test per language (mise run screenshots-play)
 .gplay/config.json               pins the Play package (suft.android.hafiz) for gplay
 docs/privacy-policy.md            privacy policy (GitHub Pages: https://suft.github.io/hafiz/privacy-policy.html)
 fastlane/                        Play listing text and graphics (metadata/android/<locale>, 7 locales) and play-console.md (console answers)
 app/src/test/                    JVM tests on the real Quran text (QuizLogicTest, QuestionCorrectnessTest, MushafLayoutTest, RevelationQuizTest, SurahOrderQuizTest, StatsTest, ProgressTest, ProgressStoreTest, ReminderRulesTest, StringsTest, StringsContractTest, RecitersTest, PlaybackStatusTest, BundledLicenceTest)
                                  and Robolectric UI tests (AppContainerTest, RecitationPlayerTest, ReminderSchedulerTest, ReminderNotifierTest, HafizRootTest, HomeScreenTest, QuizContentTest, QuizLifecycleTest, QuizViewModelTest, RevelationViewModelTest, SurahOrderViewModelTest, SurahOrderScreenTest, NavigationTest, OverviewTabTest, SurahsTabTest, ActivityTabTest, StatsScreenTest, LevelsScreenTest, CustomLevelScreenTest, SettingsScreenTest, TodayTest); all run in `mise run test`
+app/src/androidTest/             StoreScreenshotsTest, Taglines and StoreFrame: the Play screenshots, taken on an emulator (mise run screenshots-play)
+                                 ExtraScreenshotsTest (in app/src/test) renders the extras with Roborazzi and is skipped unless `mise run screenshots-extra` records it
 ```
 
 ### Versions
-AGP 9.4.1 · Gradle 9.8.2 · Kotlin 2.4.21 · Compose BOM 2026.09.00 · Media3 1.11.1 · JaCoCo 0.8.13 (coverage report only) · compileSdk 37 · targetSdk 37 · minSdk 24.
+AGP 9.4.1 · Gradle 9.8.2 · Kotlin 2.4.21 · Compose BOM 2026.09.00 · Media3 1.11.1 · JaCoCo 0.8.13 (coverage report only) · Roborazzi 1.80.0 (screenshots only) · compileSdk 37 · targetSdk 37 · minSdk 24.
 
-All versions are in `gradle/libs.versions.toml`. Android Studio's *Upgrade Assistant* can bump them. Dependency checksums are verified against `gradle/verification-metadata.xml`; after changing a version, run `./gradlew --write-verification-metadata sha256 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:jacocoDebugUnitTestReport` and commit the updated file.
+All versions are in `gradle/libs.versions.toml`. Android Studio's *Upgrade Assistant* can bump them. Dependency checksums are verified against `gradle/verification-metadata.xml`; after changing a version, run `./gradlew --write-verification-metadata sha256 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:jacocoDebugUnitTestReport` and commit the updated file.
 
 ---
 

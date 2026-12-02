@@ -188,7 +188,8 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                     .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                SectionCard(strings.settingsAppSection) {
+                // Every card here carries the "settings.section" tag: the screenshot test takes one shot per tagged card.
+                SectionCard(strings.settingsAppSection, modifier = Modifier.testTag("settings.section")) {
                     ListRow(
                         HafizIcons.Language,
                         strings.languageLabel,
@@ -205,7 +206,7 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         chevron,
                     )
                 }
-                SectionCard(strings.settingsQuranTextSection) {
+                SectionCard(strings.settingsQuranTextSection, modifier = Modifier.testTag("settings.section")) {
                     FontSizeStepper(
                         progress.quranFontSize,
                         { delta -> scope.launch { container.progress.adjustQuranFontSize(delta) } },
@@ -220,7 +221,7 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         chevron,
                     )
                 }
-                SectionCard(strings.settingsQuizSection) {
+                SectionCard(strings.settingsQuizSection, modifier = Modifier.testTag("settings.section")) {
                     ListRow(
                         HafizIcons.AutoAdvance,
                         strings.autoAdvanceLabel,
@@ -283,7 +284,7 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                         { Switch(checked = progress.autoPlay, onCheckedChange = null) },
                     )
                 }
-                SectionCard(strings.settingsRemindersSection) {
+                SectionCard(strings.settingsRemindersSection, modifier = Modifier.testTag("settings.section")) {
                     ListRow(
                         HafizIcons.Reminder,
                         strings.reminderLabel,

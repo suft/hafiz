@@ -209,10 +209,18 @@ cp "$out/icon.png" "$out/featureGraphic.png" "$ar/"
 echo "✓ $out/{icon,featureGraphic}.png, $ar/{icon,featureGraphic}.png"
 '''
 
-[tasks.screenshots]
-description = "Capture the screenshots (65: 8 Arabic and 8 English, 1080x1920, plus 7 extras in each of the 7 languages) on a headless emulator: 8 per locale into fastlane/metadata/android/{ar,en-US}/images/phoneScreenshots/ (uploaded to Play) and 7 extras per language into fastlane/screenshots-extra/{ar,en-US,de-DE,es-ES,fr-FR,it-IT,pt-BR}/ (not uploaded). Needs python3 and KVM; the first run downloads the emulator and a system image"
+[tasks.screenshots-extra]
+description = "Render the extra screenshots (load, credits, one per settings card, how to play, levels, Makki or Madani, Survival result) in all 7 languages into fastlane/screenshots-extra/<locale>/ with Roborazzi on the JVM (not uploaded to Play; no emulator needed)"
+run = "rm -f fastlane/screenshots-extra/*/*.png && ./gradlew :app:recordRoborazziDebug --tests 'suft.android.hafiz.screenshots.ExtraScreenshotsTest'"
+
+[tasks.screenshots-play]
+description = "Capture the 8 Play screenshots per locale (1080x1920, with a localized tagline) in all 7 locales on a headless emulator booted from a snapshot, each drawn into a phone frame (bezel, punch-hole camera, Pixel status bar), into fastlane/metadata/android/<locale>/images/phoneScreenshots/. Needs python3 and KVM; the first run downloads the emulator and a system image"
 depends = ["build"]
-run = "python3 tools/screenshots.py"
+run = "./gradlew :app:assembleDebugAndroidTest && python3 tools/screenshots.py"
+
+[tasks.screenshots]
+description = "Regenerate every screenshot: the extras on the JVM (screenshots-extra), then the Play shots on an emulator (screenshots-play)"
+run = ["mise run screenshots-extra", "mise run screenshots-play"]
 
 [tasks.test]
 description = "Run JVM unit tests (question generator, levels, stats, progress) and the Robolectric UI tests"
@@ -244,8 +252,8 @@ description = "Run Android lint"
 run = "./gradlew :app:lintDebug"
 
 [tasks.check]
-description = "Unit tests + lint"
-run = "./gradlew :app:testDebugUnitTest :app:lintDebug"
+description = "Unit tests + lint + compile the screenshot instrumented test"
+run = "./gradlew :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin"
 
 [tasks.install]
 description = "Build and install the debug APK on a connected device/emulator (adb)"

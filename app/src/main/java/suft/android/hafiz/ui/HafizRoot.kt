@@ -50,7 +50,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -184,8 +183,7 @@ fun HafizRoot(container: AppContainer) {
         }
     }
     HafizTheme(darkTheme = dark, language = loaded?.language ?: AppLanguage.English) {
-        // Exposes Compose test tags as uiautomator resource-ids, which tools/screenshots.py taps.
-        AppBackground(Modifier.semantics { testTagsAsResourceId = true }) {
+        AppBackground {
             val quran by container.quran.collectAsStateWithLifecycle()
             val loadedQuran = quran
             val failedAssets by container.failedAssets.collectAsStateWithLifecycle()
