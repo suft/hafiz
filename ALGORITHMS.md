@@ -148,6 +148,20 @@ flowchart TD
 
 The edition is a setting (`Progress.mushafEdition`, default v1) read when a round starts. Each edition has its own layout file, so the same ayah can start on a different page, and on a different side, in the other print; the prompt pool is built from that edition's layout. Each question carries the page (`Question.page`), which the quiz shows after the answer. With two options the style is a coin flip, so its answers count towards the overall and style totals but not towards a surah's strength (`GameStyle.countsForSurahStrength`).
 
+## 7. Quick games: Surah order and Makki or Madani
+
+Both are single-mode games without styles or levels (`domain/SurahOrder.kt`, `domain/Revelation.kt`); they do not use `QuestionGenerator`, so none of the weighting above applies.
+
+```mermaid
+flowchart TD
+    S["Surah order: shuffle all 114 surahs, take 20, split into 5 rounds of 4 (all 20 different)"] --> O["Offered order = the draw; if it is already ascending, reverse it"]
+    O --> A["Answer = the four surahs in mushaf order; the player taps all four, a placed surah can be taken back, and the 4th tap judges the round"]
+    R["Makki or Madani: two pools, Makki (86 surahs) and Madani (28 surahs)"] --> C["Each of the 5 questions flips a fair coin for the place, then takes a not yet used surah from that pool"]
+    C --> D["Options = Makki, Madani; the answer is the surah's place of revelation (quran.com list in RevelationPlaces)"]
+```
+
+Surah order scores one point per round placed fully right; Makki or Madani one per correct answer. Both count as "good" from 4 of 5 (`GOOD_SCORE`).
+
 ## Summary
 
 | | Regular / Survival | Mutashabihat |
