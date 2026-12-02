@@ -1,0 +1,29 @@
+[project]
+name = "hafiz-video-voxcpm"
+version = "0"
+description = "VoxCPM2 engine of the narrator audition (mise run video-voices)"
+requires-python = "==3.12.*"
+dependencies = ["voxcpm==2.0.3", "soundfile", "numpy"]
+
+[project.optional-dependencies]
+cpu = ["torch==2.11.0", "torchaudio==2.11.0"]
+rocm = ["torch==2.11.0", "torchaudio==2.11.0", "triton-rocm"]
+
+[tool.uv]
+package = false
+conflicts = [[{ extra = "cpu" }, { extra = "rocm" }]]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-rocm"
+url = "https://download.pytorch.org/whl/rocm7.2"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "cpu" }, { index = "pytorch-rocm", extra = "rocm" }]
+torchaudio = [{ index = "pytorch-cpu", extra = "cpu" }, { index = "pytorch-rocm", extra = "rocm" }]
+triton-rocm = [{ index = "pytorch-rocm", extra = "rocm" }]

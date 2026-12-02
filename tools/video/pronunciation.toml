@@ -1,0 +1,49 @@
+# How the narrator says each Arabic or Islamic term; captions keep the normal spelling. `say` is a respelling for voices that read English, `ar` is the Arabic spelling, with its vowel marks (without them the voice garbles the word), for voices that also read Arabic.
+
+[Quran]
+say = "Qur-aan"
+ar = "قُرْآن"
+
+[surah]
+say = "Soo-rah"
+ar = "سُورَة"
+
+[surahs]
+say = "Soo-rahs"
+ar = "سُوَر"
+
+[ayah]
+say = "Aa-yah"
+ar = "آيَة"
+
+[ayahs]
+say = "Aa-yahs"
+ar = "آيَات"
+
+[Hafiz]
+say = "Haa-fiz"
+ar = "حَافِظ"
+
+[mushaf]
+say = "Mus-haf"
+ar = "مُصْحَف"
+
+[Madinah]
+say = "Ma-dee-nah"
+ar = "مَدِينَة"
+
+[Makkah]
+say = "Mak-kah"
+ar = "مَكَّة"
+
+[Makki]
+say = "Mak-kee"
+ar = "مَكِّي"
+
+[Madani]
+say = "Ma-da-nee"
+ar = "مَدَنِي"
+
+[Mutashabihat]
+say = "Mu-ta-shaa-bi-haat"
+ar = "مُتَشَابِهَات"

@@ -1,0 +1,13 @@
+[project]
+name = "hafiz-video"
+version = "0"
+description = "Narrated preview videos of Hafiz (mise run video); the TTS engine is a project of its own in engines/voxcpm"
+requires-python = "==3.12.*"
+dependencies = [
+    "playwright==1.65.3",
+    "numpy",
+    "soundfile",
+]
+
+[tool.uv]
+package = false

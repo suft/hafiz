@@ -1,0 +1,4 @@
+# The narrator of the videos: a candidate id from CANDIDATES in tools/video/voice.py
+# (mise run video-voices renders them all for comparison) and the device its engine runs on (cpu or rocm).
+candidate = "voxcpm-design-arabic"
+device = "cpu"
