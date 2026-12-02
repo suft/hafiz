@@ -14,14 +14,19 @@ Run every command from the repo root.
 | `./gradlew :app:testDebugUnitTest --tests 'suft.android.hafiz.domain.QuizLogicTest'` | One test class |
 | `mise run build` | Debug APK → `dist/Hafiz-debug.apk` |
 | `mise run mutashabihat` / `mise run mushaf-layout` / `mise run icons` | Regenerate the generated assets (python3, network) |
-| `mise run screenshots` | Regenerate the 65 screenshots (8 each for ar and en-US in `phoneScreenshots/`, uploaded to Play, plus 7 extras in each of the 7 languages in `fastlane/screenshots-extra/`; README shows the first 4) on a headless emulator (KVM) |
+| `mise run lint` | Android lint only |
+| `mise run coverage` | Tests with JaCoCo; HTML report, no gate in CI |
+| `mise run reciters` | Check every reciter's ayah files on everyayah.com (python3, network) |
+| `mise run install` / `run` / `logcat` | Install the debug APK via adb, launch it, follow its logs |
+| `mise run keystore` / `release` / `bundle` / `play-upload` / `play-metadata` / `store-graphics` | Release signing, bundles and the Play listing; read README → Build it first |
+| `mise run screenshots` | Regenerate the Play and extra screenshots on a headless emulator (KVM); counts, locales and output folders are in the task description in `mise.toml` |
 
-CI (`.github/workflows/build.yml`) runs test, lint, the debug build and the release bundle; `release.yml` publishes a signed GitHub Release for each `v*` tag.
+CI: `build.yml` runs test, lint, the debug build and the release bundle; `release.yml` publishes a signed GitHub Release for each `v*` tag; `reciters.yml` runs `mise run reciters` weekly.
 
 ## Layout
 
-- `app/src/main/java/suft/android/hafiz/domain/`: pure Kotlin with no Android imports. Quran index, levels, game modes, `QuestionGenerator`, `ThemeIndex`, `Mutashabihat`, `MushafLayout`, stats. Keep it Android-free so it stays unit-testable.
-- `data/ProgressRepository.kt`: DataStore (scores, stats, settings). `audio/`: reciters, ExoPlayer, disk cache. `ui/`: Compose screens and ViewModels.
+- `app/src/main/java/suft/android/hafiz/domain/`: pure Kotlin with no Android imports. Quran index, levels (`Levels.kt`, `CustomLevel.kt`), game modes, `QuestionGenerator`, `ThemeIndex`, `Mutashabihat`, `MushafLayout`, the quick games (`Revelation.kt` Makki or Madani, `SurahOrder.kt` Surah order), stats. Keep it Android-free so it stays unit-testable.
+- `data/ProgressRepository.kt`: DataStore (scores, stats, settings). `audio/`: reciters, ExoPlayer, disk cache. `reminders/`: reminder rules (pure), alarm scheduler, notifier, receivers. `ui/`: Compose screens and ViewModels.
 - `app/src/test/`: JVM tests on the real bundled Quran text, plus Robolectric UI tests. Load assets through `testing/TestData.kt` (`TestData.quran`, `.mutashabihat`, `.mushafLayout(edition)`).
 - `tools/`: python generators and checkers behind the mise tasks.
 
@@ -48,6 +53,7 @@ Update these in the same change as the code. A change is not done while one of t
   - `domain/MushafLayout.kt` (cells);
   - `domain/Levels.kt` (surah ranges, openings, practice levels);
   - `domain/GameMode.kt` (`trapOptions`, `wholeQuranOnly`, `offers`);
+  - `domain/SurahOrder.kt` and `domain/Revelation.kt` (how the quick games deal rounds: section 7);
   - `GameStyle` (styles, `hasLookAlikes`).
 
   Edit the affected mermaid diagram(s) and the Summary table; add a section for a new style or mode. Check every number in the doc (weights, window sizes, trap counts) against the code constants.
@@ -55,7 +61,10 @@ Update these in the same change as the code. A change is not done while one of t
 - **`docs/privacy-policy.md`** and the Data safety section of `fastlane/play-console.md`: when data leaving the device changes (new network endpoint, new SDK, backup rules).
 - **`fastlane/metadata/android/*/`** (ar, en-US, de-DE, es-ES, fr-FR, it-IT, pt-BR): when modes, styles, level counts or the reciter count change; add `changelogs/<versionCode>.txt` (every locale) for every release.
 - **How-to-play text** in `ui/i18n/Strings.kt` (every language object: the `guide*` members and the style/mode titles and subtitles): when the rules a player sees change (modes, levels, mastery, lives).
-- **Screenshots** (`fastlane/metadata/android/*/images/phoneScreenshots/`, 1–4 shown in `README.md`; the 7 extras per language in `fastlane/screenshots-extra/`, not uploaded): rerun `mise run screenshots` when the main menu, the quiz screens, Statistics → Surahs, the game modes, the Surah order round, the Makki or Madani and Survival result screens, the load screen, the Credits page, the Settings page, How to play or the levels list visibly change, or when a label in `tools/screenshots.py` changes in the `*Strings.kt` files.
+- **Screenshots** (`fastlane/metadata/android/*/images/phoneScreenshots/`, 1–4 shown in `README.md`; extras per language in `fastlane/screenshots-extra/`, not uploaded): rerun `mise run screenshots` when any of these visibly change, or when a label in `tools/screenshots.py` changes in the `*Strings.kt` files:
+  - the main menu, the quiz screens, Statistics → Surahs, the game modes;
+  - the Surah order round, the Makki or Madani and Survival result screens;
+  - the load screen, the Credits page, the Settings page, How to play, the levels list.
 
 ## Commits
 
