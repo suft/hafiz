@@ -242,6 +242,8 @@ object ArabicStrings : Strings {
     override val autoPlayDescription = "تشغيل التلاوة تلقائيًا"
     override val autoAdvanceLabel = "الانتقال تلقائيًا"
     override val autoAdvanceNote = "عند الإيقاف تبقى الإجابة ظاهرة حتى تضغط «التالي»"
+    override val holdOnTouchLabel = "تثبيت الإجابة عند اللمس"
+    override val holdOnTouchNote = "لمس الخيارات بعد الإجابة يُبقيها ظاهرة حتى تضغط «التالي»"
     override val correctDelayLabel = "مدة الانتظار بعد الإجابة الصحيحة"
     override val wrongDelayLabel = "مدة الانتظار بعد الإجابة الخاطئة"
     override fun seconds(tenths: Int) = "${number(tenths / 10)}٫${number(tenths % 10)}\u00A0ث"

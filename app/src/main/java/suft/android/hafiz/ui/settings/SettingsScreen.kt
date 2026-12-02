@@ -247,6 +247,23 @@ fun SettingsScreen(container: AppContainer, progress: Progress, quranPreview: St
                     ) { scope.launch { container.progress.setWrongDelay(it) } }
                     ListRowDivider()
                     ListRow(
+                        HafizIcons.HoldOnTouch,
+                        strings.holdOnTouchLabel,
+                        strings.holdOnTouchNote,
+                        Modifier
+                            .toggleable(
+                                value = progress.holdOnTouch,
+                                enabled = progress.autoAdvance,
+                                role = Role.Switch,
+                                onValueChange = { scope.launch { container.progress.setHoldOnTouch(it) } },
+                            )
+                            .testTag("settings.holdOnTouch"),
+                        {
+                            Switch(checked = progress.holdOnTouch, onCheckedChange = null, enabled = progress.autoAdvance)
+                        },
+                    )
+                    ListRowDivider()
+                    ListRow(
                         HafizIcons.Reciter,
                         strings.reciterLabel,
                         reciter.name(strings.language),

@@ -88,6 +88,7 @@ fun SurahOrderScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
     val touchExploration = rememberTouchExplorationEnabled()
     val autoAdvance = progress?.autoAdvance ?: true
     LaunchedEffect(touchExploration, autoAdvance) { vm.setAutoAdvance(!touchExploration && autoAdvance) }
+    val holdOnTouch = progress?.holdOnTouch ?: false
     // Leaving mid-game asks first; a game left unfinished records nothing.
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val inRound = !state.finished && (state.answered || state.current > 0 || state.placed.isNotEmpty())
@@ -158,7 +159,8 @@ fun SurahOrderScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                     modifier = Modifier
                         .fillMaxWidth()
                         // A touch on the options while the answer is shown stops the feedback timer.
-                        .pointerInput(vm) {
+                        .pointerInput(vm, holdOnTouch) {
+                            if (!holdOnTouch) return@pointerInput
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 vm.holdFeedback()

@@ -241,6 +241,8 @@ object GermanStrings : Strings {
     override val autoPlayDescription = "Rezitation automatisch abspielen"
     override val autoAdvanceLabel = "Automatisch weiter"
     override val autoAdvanceNote = "Aus: Die Antwort bleibt sichtbar, bis du auf Weiter tippst"
+    override val holdOnTouchLabel = "Antwort beim Berühren halten"
+    override val holdOnTouchNote = "Berührst du die Optionen nach einer Antwort, bleibt sie sichtbar, bis du auf Weiter tippst"
     override val correctDelayLabel = "Wartezeit nach richtiger Antwort"
     override val wrongDelayLabel = "Wartezeit nach falscher Antwort"
     override fun seconds(tenths: Int) = "${number(tenths / 10)},${number(tenths % 10)}\u00A0s"

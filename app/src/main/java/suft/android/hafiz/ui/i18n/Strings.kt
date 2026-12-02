@@ -196,6 +196,8 @@ interface Strings {
     val autoPlayDescription: String
     val autoAdvanceLabel: String
     val autoAdvanceNote: String
+    val holdOnTouchLabel: String
+    val holdOnTouchNote: String
     val correctDelayLabel: String
     val wrongDelayLabel: String
 

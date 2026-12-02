@@ -244,6 +244,8 @@ object PortugueseStrings : Strings {
     override val autoPlayDescription = "Tocar a recitação automaticamente"
     override val autoAdvanceLabel = "Avançar automaticamente"
     override val autoAdvanceNote = "Desativado: a resposta fica na tela até você tocar em Avançar"
+    override val holdOnTouchLabel = "Manter a resposta ao tocar"
+    override val holdOnTouchNote = "Tocar nas opções após responder mantém a resposta na tela até você tocar em Avançar"
     override val correctDelayLabel = "Espera após uma resposta certa"
     override val wrongDelayLabel = "Espera após uma resposta errada"
     override fun seconds(tenths: Int) = "${number(tenths / 10)},${number(tenths % 10)}\u00A0s"

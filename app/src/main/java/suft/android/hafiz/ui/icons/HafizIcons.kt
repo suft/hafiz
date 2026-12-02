@@ -36,6 +36,7 @@ object HafizIcons {
     val TextSize: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_text_aa)
     val Mushaf: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_book_open)
     val AutoAdvance: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_fast_forward)
+    val HoldOnTouch: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_hand_pointing)
     val Reciter: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_microphone_stage)
     val AutoPlay: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_speaker_high)
     val Developer: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ph_user)

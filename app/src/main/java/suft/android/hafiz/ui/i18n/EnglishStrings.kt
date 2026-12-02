@@ -235,6 +235,8 @@ object EnglishStrings : Strings {
     override val autoPlayDescription = "Play the recitation automatically"
     override val autoAdvanceLabel = "Advance automatically"
     override val autoAdvanceNote = "Off: the answer stays on screen until you tap Next"
+    override val holdOnTouchLabel = "Hold the answer on touch"
+    override val holdOnTouchNote = "Touching the options after an answer keeps it on screen until you tap Next"
     override val correctDelayLabel = "Wait after a correct answer"
     override val wrongDelayLabel = "Wait after a wrong answer"
     override fun seconds(tenths: Int) = "${number(tenths / 10)}.${number(tenths % 10)}\u00A0s"

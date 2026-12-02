@@ -179,6 +179,8 @@ fun QuizScreen(
     val touchExploration = rememberTouchExplorationEnabled()
     val autoAdvance = progress?.autoAdvance ?: true
     LaunchedEffect(touchExploration, autoAdvance) { vm.setAutoAdvance(!touchExploration && autoAdvance) }
+    val holdOnTouch = progress?.holdOnTouch ?: false
+    val onHoldFeedback: () -> Unit = remember(vm, holdOnTouch) { if (holdOnTouch) vm::holdFeedback else ({}) }
     val correctDelay = rememberAccessibleTimeout(progress?.correctDelayMs ?: (Progress.CORRECT_DELAY_DEFAULT * 100L))
     val wrongDelay = rememberAccessibleTimeout(progress?.wrongDelayMs ?: (Progress.WRONG_DELAY_DEFAULT * 100L))
     LaunchedEffect(vm, correctDelay, wrongDelay) { vm.setFeedbackDelays(correctDelay, wrongDelay) }
@@ -213,7 +215,7 @@ fun QuizScreen(
         onMainMenu = onMainMenu,
         onSelect = vm::select,
         onNext = vm::advanceNow,
-        onHoldFeedback = vm::holdFeedback,
+        onHoldFeedback = onHoldFeedback,
         onTogglePlayback = vm::togglePlayback,
         onReciter = vm::setReciter,
         onAutoPlay = vm::setAutoPlay,

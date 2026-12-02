@@ -238,6 +238,8 @@ object SpanishStrings : Strings {
     override val autoPlayDescription = "Reproducir la recitación automáticamente"
     override val autoAdvanceLabel = "Avanzar automáticamente"
     override val autoAdvanceNote = "Desactivado: la respuesta se queda en pantalla hasta que pulses Siguiente"
+    override val holdOnTouchLabel = "Mantener la respuesta al tocar"
+    override val holdOnTouchNote = "Si tocas las opciones tras responder, la respuesta se queda en pantalla hasta que pulses Siguiente"
     override val correctDelayLabel = "Espera tras una respuesta correcta"
     override val wrongDelayLabel = "Espera tras una respuesta incorrecta"
     override fun seconds(tenths: Int) = "${number(tenths / 10)},${number(tenths % 10)}\u00A0s"

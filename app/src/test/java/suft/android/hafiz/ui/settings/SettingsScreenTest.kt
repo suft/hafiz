@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -74,5 +75,13 @@ class SettingsScreenTest {
         awaitProgress(container) { it.streakReminderEnabled }
 
         rule.onNodeWithTag("settings.streakReminderTime").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun holdOnTouchIsOffUntilSwitchedOn() {
+        assertFalse(awaitProgress(container) { true }.holdOnTouch)
+
+        tap("settings.holdOnTouch")
+        awaitProgress(container) { it.holdOnTouch }
     }
 }

@@ -126,6 +126,8 @@ data class Progress(
     val levelLastDay: Map<String, Map<String, Long>> = emptyMap(),
     /** Move on to the next question by itself after an answer; off: the answer stays until Next is tapped. */
     val autoAdvance: Boolean = true,
+    /** Touching the options after an answer keeps it on screen until Next is tapped (only with [autoAdvance]). */
+    val holdOnTouch: Boolean = false,
     /** Wait before the next question after a correct and after a wrong answer, in tenths of a second. */
     val correctDelayTenths: Int = CORRECT_DELAY_DEFAULT,
     val wrongDelayTenths: Int = WRONG_DELAY_DEFAULT,
@@ -280,6 +282,7 @@ data class Progress(
         quranFontSize = quranFontSize,
         lastPlayed = lastPlayed,
         autoAdvance = autoAdvance,
+        holdOnTouch = holdOnTouch,
         correctDelayTenths = correctDelayTenths,
         wrongDelayTenths = wrongDelayTenths,
         themeMode = themeMode,
@@ -558,6 +561,10 @@ class ProgressRepository(private val store: DataStore<Progress>) {
 
     suspend fun setAutoAdvance(enabled: Boolean) {
         store.updateData { it.copy(autoAdvance = enabled) }
+    }
+
+    suspend fun setHoldOnTouch(enabled: Boolean) {
+        store.updateData { it.copy(holdOnTouch = enabled) }
     }
 
     suspend fun setReminder(enabled: Boolean) {
