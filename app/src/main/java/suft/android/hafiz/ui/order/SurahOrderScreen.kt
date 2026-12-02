@@ -224,10 +224,9 @@ fun SurahOrderScreen(container: AppContainer, quran: Quran, onBack: () -> Unit, 
                                             quranTextSize = null,
                                             state = OptionState.Open,
                                             onClick = {
-                                                // The tap that leaves one surah fills the last slot too: judge for the haptic.
-                                                if (placed.size == SurahOrderQuiz.SURAHS_PER_ROUND - 2) {
-                                                    val last = remaining.single { it != surah }
-                                                    haptics.answer(placed + surah + last == question.answer)
+                                                // The tap that fills the last slot judges the round: haptic.
+                                                if (placed.size == SurahOrderQuiz.SURAHS_PER_ROUND - 1) {
+                                                    haptics.answer(placed + surah == question.answer)
                                                 }
                                                 vm.place(surah)
                                             },

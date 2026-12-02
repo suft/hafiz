@@ -75,17 +75,11 @@ class SurahOrderViewModel(
         wrongDelayMs = wrongMs
     }
 
-    /**
-     * Puts [surah] in the next free slot. The last slot is filled by the one surah left, so the fourth tap is never
-     * needed; the round is judged as soon as every slot is full.
-     */
+    /** Puts [surah] in the next free slot; the round is judged once the player has placed all four. */
     fun place(surah: Int) {
         val s = _state.value
         if (s.answered || s.finished || surah !in s.remaining) return
-        var placed = s.placed + surah
-        if (placed.size == SurahOrderQuiz.SURAHS_PER_ROUND - 1) {
-            placed = placed + s.question.shown.first { it !in placed }
-        }
+        val placed = s.placed + surah
         if (placed.size < SurahOrderQuiz.SURAHS_PER_ROUND) {
             _state.update { it.copy(placed = placed) }
             return

@@ -197,9 +197,9 @@ class NavigationTest {
             it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("order.pick.") == true
         }
         repeat(5) {
-            // The fourth surah fills its slot by itself, so three taps judge the round.
+            // Four taps place every surah and judge the round.
             rule.waitUntil(5_000) { rule.onAllNodes(pick).fetchSemanticsNodes().isNotEmpty() }
-            repeat(3) { rule.onAllNodes(pick)[0].performScrollTo().performClick() }
+            repeat(4) { rule.onAllNodes(pick)[0].performScrollTo().performClick() }
             rule.onNodeWithText(ArabicStrings.next).performClick()
         }
         waitForText(ArabicStrings.resultTitle)

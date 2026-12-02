@@ -36,8 +36,8 @@ class SurahOrderViewModelTest {
         return store to vm
     }
 
-    /** The fourth surah fills its slot by itself, so three taps judge the round. */
-    private fun SurahOrderViewModel.placeRight() = state.value.question.answer.take(3).forEach(::place)
+    /** Places all four surahs in the right order, which judges the round. */
+    private fun SurahOrderViewModel.placeRight() = state.value.question.answer.forEach(::place)
 
     private fun SurahOrderViewModel.answerCorrectly() {
         placeRight()
@@ -64,18 +64,35 @@ class SurahOrderViewModelTest {
     }
 
     @Test
-    fun wrongOrderIsJudgedAfterThreeTapsAndScoresNothing() {
+    fun wrongOrderIsJudgedAfterFourTapsAndScoresNothing() {
         val (_, vm) = start(testContainer(tmp))
         val answer = vm.state.value.question.answer
 
         listOf(answer[1], answer[0], answer[2]).forEach(vm::place)
+        val three = vm.state.value
+        assertFalse(three.answered)
+        assertEquals(listOf(answer[1], answer[0], answer[2]), three.placed)
+        assertEquals(listOf(answer[3]), three.remaining)
 
+        vm.place(answer[3])
         val s = vm.state.value
         assertTrue(s.answered)
         assertEquals(4, s.placed.size)
-        assertEquals(answer[3], s.placed.last())
         assertFalse(s.correct)
         assertEquals(0, s.score)
+    }
+
+    @Test
+    fun threePlacedCanStillBeChanged() {
+        val (_, vm) = start(testContainer(tmp))
+        val answer = vm.state.value.question.answer
+
+        listOf(answer[0], answer[1], answer[3]).forEach(vm::place)
+        vm.unplace(answer[3])
+        assertFalse(vm.state.value.answered)
+        listOf(answer[2], answer[3]).forEach(vm::place)
+        assertTrue(vm.state.value.correct)
+        assertEquals(1, vm.state.value.score)
     }
 
     @Test

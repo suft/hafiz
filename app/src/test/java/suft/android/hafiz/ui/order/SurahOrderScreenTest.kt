@@ -52,7 +52,13 @@ class SurahOrderScreenTest {
         rule.waitForIdle()
         assertEquals(0f, scrollRange(), 0f)
 
-        // The offered order is never the right one: this judges the round as wrong and shows the answer line.
+        // Three placed: nothing is judged yet, the last surah is still offered.
+        rule.onAllNodes(pick)[0].performClick()
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodes(pick).fetchSemanticsNodes().size)
+        assertEquals(0f, scrollRange(), 0f)
+
+        // The offered order is never the right one: the fourth tap judges the round as wrong and shows the answer line.
         rule.onAllNodes(pick)[0].performClick()
         rule.waitForIdle()
         assertEquals(0f, scrollRange(), 0f)
