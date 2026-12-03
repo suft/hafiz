@@ -27,6 +27,7 @@ TRACK YOUR PROGRESS
 ALSO
 • Interface in Arabic, English, Spanish, Portuguese, French, Italian and German; the Quran text is always Arabic, set in the Amiri Quran font.
 • Dark theme.
+• Optional daily and streak reminders.
 • No ads, no account, no tracking.
 
 Quran text: Tanzil Project (tanzil.net), unmodified; answer options hide the sajdah sign ۩. Recitations: everyayah.com. Mutashabihat data: Aswaatul Qurraa. Mushaf positions: quran.com.

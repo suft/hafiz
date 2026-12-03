@@ -27,6 +27,7 @@ SIGUE TU PROGRESO
 ADEMÁS
 • Interfaz en árabe, inglés, español, portugués, francés, italiano y alemán; el texto del Corán es siempre árabe, en la fuente Amiri Quran.
 • Tema oscuro.
+• Recordatorio diario y recordatorio de racha opcionales.
 • Sin anuncios, sin cuenta, sin rastreo.
 
 Texto del Corán: Tanzil Project (tanzil.net), sin modificar; las opciones de respuesta ocultan el signo de postración ۩. Recitaciones: everyayah.com. Datos de Mutashabihat: Aswaatul Qurraa. Posiciones en el mushaf: quran.com.
